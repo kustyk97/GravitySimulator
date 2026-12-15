@@ -1,2 +1,35 @@
 # GravitySimulator
-simulator written in C++ 
+
+A C++ desktop application that visualizes point masses moving under Newtonian
+gravity. The simulation starts automatically when the window opens. It uses
+Qt 6 Widgets for graphics and CMake for the build.
+
+## Requirements
+
+- CMake 3.21 or newer
+- A C++17 compiler
+- Qt 6.2 or newer, including the Widgets module
+
+On macOS with Homebrew:
+
+```sh
+brew install cmake qt
+cmake -S . -B build/cmake -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
+cmake --build build/cmake --config Release
+```
+
+Run the app with `build/cmake/GravitySimulator` (or
+`build/cmake/Release/GravitySimulator.exe` on a multi-configuration Windows
+generator). On Windows, install Qt 6 and pass its installation prefix as
+`CMAKE_PREFIX_PATH` when configuring.
+
+## Tests
+
+```sh
+ctest --test-dir build/cmake --output-on-failure
+```
+
+The default scenario contains a central mass and three orbiting masses. It uses
+Newtonian pairwise gravity with a leapfrog integrator and a fixed simulation
+step. At exact overlap, where the force direction is undefined, that pair
+contributes no force; points are never merged or collision-resolved.

@@ -1,0 +1,43 @@
+cmake_minimum_required(VERSION 3.21)
+
+project(GravitySimulator VERSION 1.0.0 LANGUAGES CXX)
+
+set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+set(CMAKE_AUTOMOC ON)
+
+find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
+
+add_library(gravity_simulation
+    src/Simulation.cpp
+    src/Simulation.h
+)
+target_include_directories(gravity_simulation PUBLIC src)
+
+add_executable(GravitySimulator
+    src/main.cpp
+    src/SimulationWidget.cpp
+    src/SimulationWidget.h
+)
+target_link_libraries(GravitySimulator PRIVATE gravity_simulation Qt6::Widgets)
+
+if(MSVC)
+    target_compile_options(gravity_simulation PRIVATE /W4 /permissive-)
+    target_compile_options(GravitySimulator PRIVATE /W4 /permissive-)
+else()
+    target_compile_options(gravity_simulation PRIVATE -Wall -Wextra -Wpedantic)
+    target_compile_options(GravitySimulator PRIVATE -Wall -Wextra -Wpedantic)
+endif()
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(GravitySimulatorModelTests tests/SimulationTests.cpp)
+    target_link_libraries(GravitySimulatorModelTests PRIVATE gravity_simulation)
+    if(MSVC)
+        target_compile_options(GravitySimulatorModelTests PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(GravitySimulatorModelTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME GravitySimulatorModelTests COMMAND GravitySimulatorModelTests)
+endif()
