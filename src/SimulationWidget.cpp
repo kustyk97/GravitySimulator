@@ -53,8 +53,9 @@ void SimulationWidget::paintEvent(QPaintEvent*)
     for (std::size_t index = 0; index < points.size(); ++index)
     {
         const MassPoint& point = points[index];
-        const double radius = index == 0 ? 8.0 : 3.0 + std::log10(point.mass);
-        const QColor color = index == 0 ? QColor(255, 195, 92) : QColor(109, 211, 255);
+        const bool centralMass = point.mass >= 1000.0;
+        const double radius = centralMass ? 8.0 : 3.0 + std::log10(point.mass);
+        const QColor color = centralMass ? QColor(255, 195, 92) : QColor(109, 211, 255);
 
         painter.setPen(Qt::NoPen);
         painter.setBrush(QColor(color.red(), color.green(), color.blue(), 35));

@@ -61,14 +61,31 @@ void testMotionAndCoincidentPoints()
 void testDefaultScenario()
 {
     Simulation simulation = Simulation::defaultScenario();
-    if (simulation.points().size() != 4)
+    if (simulation.points().size() != 5)
     {
-        throw std::runtime_error("The default scenario should contain four mass points.");
+        throw std::runtime_error("The default scenario should contain two central and three lighter mass points.");
     }
-    const Vector2 initialPosition = simulation.points()[1].position;
+
+    const auto& points = simulation.points();
+    if (points[0].mass != points[1].mass || points[0].mass <= points[2].mass ||
+        points[0].position.x != -points[1].position.x ||
+        points[0].velocity.y != -points[1].velocity.y)
+    {
+        throw std::runtime_error("The two central masses should form a symmetric binary pair.");
+    }
+
+    for (std::size_t index = 2; index < points.size(); ++index)
+    {
+        if (points[index].mass >= points[0].mass)
+        {
+            throw std::runtime_error("The three orbiting mass points should be lighter than the central pair.");
+        }
+    }
+
+    const Vector2 initialPosition = points[0].position;
     simulation.step(0.2);
-    if (simulation.points()[1].position.x == initialPosition.x &&
-        simulation.points()[1].position.y == initialPosition.y)
+    if (simulation.points()[0].position.x == initialPosition.x &&
+        simulation.points()[0].position.y == initialPosition.y)
     {
         throw std::runtime_error("The default scenario should advance when stepped.");
     }

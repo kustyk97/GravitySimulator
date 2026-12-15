@@ -29,7 +29,8 @@ generator). On Windows, install Qt 6 and pass its installation prefix as
 ctest --test-dir build/cmake --output-on-failure
 ```
 
-The default scenario contains a central mass and three orbiting masses. It uses
-Newtonian pairwise gravity with a leapfrog integrator and a fixed simulation
-step. At exact overlap, where the force direction is undefined, that pair
-contributes no force; points are never merged or collision-resolved.
+The default scenario contains a binary pair of central masses and three lighter
+orbiting masses. It uses Newtonian pairwise gravity with a leapfrog integrator
+and a fixed simulation step. At exact overlap, where the force direction is
+undefined, that pair contributes no force; points are never merged or
+collision-resolved.

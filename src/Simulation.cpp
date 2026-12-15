@@ -52,15 +52,20 @@ Simulation::Simulation(std::vector<MassPoint> points)
 Simulation Simulation::defaultScenario()
 {
     constexpr double centralMass = 80000.0;
+    constexpr double binaryRadius = 30.0;
+    constexpr double totalCentralMass = 2.0 * centralMass;
+    const double binarySpeed = std::sqrt(
+        gravitationalConstant * centralMass / (4.0 * binaryRadius));
     const auto orbitalSpeed = [](double radius) {
-        return std::sqrt(gravitationalConstant * centralMass / radius);
+        return std::sqrt(gravitationalConstant * totalCentralMass / radius);
     };
 
     return Simulation({
-        //{centralMass, {0.0, 0.0}, {0.0, 0.0}},
-        {1400.0, {115.0, 0.0}, {0.0, orbitalSpeed(15.0)}},
-        {20.0, {-205.0, 0.0}, {0.0, -orbitalSpeed(205.0)}},
-        {18.0, {0.0, 315.0}, {-orbitalSpeed(315.0), 0.0}},
+        {centralMass, {-binaryRadius, 0.0}, {0.0, -binarySpeed}},
+        {centralMass, {2*binaryRadius, 0.0}, {0.0, binarySpeed}},
+        {14.0, {130.0, 0.0}, {0.0, orbitalSpeed(130.0)}},
+        {20.0, {-225.0, 0.0}, {0.0, -orbitalSpeed(225.0)}},
+        {18.0, {0.0, -320.0}, {orbitalSpeed(320.0), 0.0}},
     });
 }
 
