@@ -2,20 +2,74 @@
 
 ## Project Overview
 
-GravitySimulator is a C++ project intended to simulate gravity.
+GravitySimulator is a C++17 desktop application that visualizes point masses moving under Newtonian gravity in a Qt 6 Widgets window. The simulation launches paused and starts advancing when Space is pressed, using a leapfrog integrator with a fixed positive time step. Coincident points contribute no force and are not merged or collision-resolved.
 
-The repository currently contains only its README. Source files, build configuration, tests, and lint configuration have not been added yet.
+Requirements: CMake 3.21+, a C++17 compiler, and Qt 6.2+ Widgets. The project targets macOS and Windows.
 
-## Build, Test, and Lint
+## Repository Layout
 
-Use Cmake to build the project.
+- `CMakeLists.txt` defines the `gravity_simulation` library, the `GravitySimulator` executable, and CTest model tests.
+- `src/` contains the simulation model (`Simulation.cpp/.h`), Qt widget (`SimulationWidget.cpp/.h`), and application entry point (`main.cpp`).
+- `tests/SimulationTests.cpp` verifies Newtonian force scaling, motion, coincident-point behavior, and the default scenario.
+- `docs/REQUIREMENTS.md` defines the project requirements.
+- `docs/tasks/` contains `newTask.md` for the active task and archived completed tasks as `<task_number>_<task_name>.mp`.
+- `README.md` contains the user-facing requirements and run instructions.
+- `build/` is generated build output and is ignored by Git via `.gitignore`.
 
-No build, test, or lint commands are available until build tooling is added.
+## Build and Run
 
-Do not invent or assume commands such as `make`, `cmake`, or compiler invocations. Identify or add the project’s build configuration, then document the exact build and test commands here.
+Configure and build with CMake:
 
-## Repository State
+```sh
+cmake -S . -B build/cmake
+cmake --build build/cmake --config Release
+```
 
-- Treat C++ as the project’s implementation language based on the README.
-- Do not assume an existing source layout or framework.
-- Update this file when source code, build tooling, tests, or contributor conventions are introduced.
+If CMake cannot find Qt, pass the Qt installation prefix through `CMAKE_PREFIX_PATH`. On macOS with Homebrew:
+
+```sh
+brew install cmake qt
+cmake -S . -B build/cmake -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
+cmake --build build/cmake --config Release
+```
+
+Run `build/cmake/GravitySimulator` on macOS/Linux. For a multi-configuration generator on Windows, use `build/cmake/Release/GravitySimulator.exe`.
+
+## Tests
+
+CTest is enabled by `include(CTest)` and registers `GravitySimulatorModelTests`:
+
+```sh
+ctest --test-dir build/cmake --output-on-failure
+```
+
+## Conventions
+
+- Preserve C++17 and the existing separation between the simulation model and Qt UI.
+- Keep changes traceable to `docs/REQUIREMENTS.md` when behavior or requirements change.
+- CMake currently adds `-Wall -Wextra -Wpedantic` or MSVC `/W4 /permissive-` warning flags. No separate lint or formatting configuration and no CI workflow are present; do not claim or invent them.
+- If you are unsure about a requirement or implementation decision, ask the user for clarification before proceeding.
+- If work needs to proceed in a way that is not defined in this file, stop and ask the user whether to add that way to this file before proceeding.
+- If implementation is required, run the subagent defined in `.github/agents/implementation.agent.md`.
+- If code review is required, run the subagent defined in `.github/agents/code-review.agent.md`.
+
+## Task Intake
+
+All future tasks come from `/Users/macbook/Desktop/Projects/GravitySimulator/docs/tasks/newTask.md`. This file contains exactly one task name and one task description.
+
+- Before starting a task, read `docs/tasks/newTask.md` first.
+- Add the task name and task description to `docs/REQUIREMENTS.md` before launching any subagents.
+- Do not begin code-reading, implementation, or review work until the task has been recorded in `docs/REQUIREMENTS.md`.
+- When a task is completed, rename `docs/tasks/newTask.md` to `<task_number>_<task_name>.md` and add a short description of the completed work to the renamed file.
+- Create a new empty `docs/tasks/newTask.md` after archiving the completed task.
+
+<!-- ## Agent Orchestration
+
+For implementation requests that involve code or repository changes, act as an orchestrator and do not create or edit the code directly. Launch subagents in this sequence:
+
+1. Launch a requirements subagent. It must first read `docs/tasks/newTask.md`, add the task name and task description to `docs/REQUIREMENTS.md`, and then identify what needs to be added or changed.
+2. Launch a code-reading subagent to inspect the repository and determine the implementation requirements based on the existing code.
+3. Launch an implementation subagent to implement the required changes.
+4. Launch a review subagent to review the previous implementation and identify what can be improved.
+
+The review subagent's code-review scope is limited to `.cpp` and `.h` files. It must not review requirements documents. -->
