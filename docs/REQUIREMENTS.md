@@ -1,8 +1,12 @@
 # GravitySimulator Requirements
 
+## Current Task
+
+**Main menu:** When the application launches, the simulation must remain paused until the user presses the Space key.
+
 ## Purpose and Scope
 
-GravitySimulator is a windowed desktop application that visualizes mass points moving in a two-dimensional view under gravitational interaction. The simulation starts automatically when the application launches. No other UI elements or controls are currently defined.
+GravitySimulator is a windowed desktop application that visualizes mass points moving in a two-dimensional view under gravitational interaction. The simulation launches paused and advances after the user presses Space. No other UI elements or controls are currently defined.
 
 ## Functional Requirements
 
@@ -18,7 +22,9 @@ GravitySimulator is a windowed desktop application that visualizes mass points m
 ### Scenarios and Controls
 
 - **FR-007 — Predefined scenario:** The application shall allow a predefined scenario of mass points to be loaded for simulation.
-- **FR-011 — Automatic start:** The application shall begin advancing the simulation automatically when it starts.
+- **FR-011 — Start paused:** The application shall launch with the simulation paused and shall not advance until the user presses Space.
+- **FR-012 — Close with Escape:** The application shall close when the user presses the Escape key.
+- **FR-013 — Toggle simulation with Space:** The application shall toggle between paused and running states when the user presses the Space key.
 
 ## Non-Functional Requirements
 

@@ -10,6 +10,7 @@ int main(int argc, char* argv[])
     window.setWindowTitle("Gravity Simulator");
     window.resize(1100, 800);
     window.show();
+    window.setFocus();
 
     return application.exec();
 }

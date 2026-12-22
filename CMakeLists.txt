@@ -40,4 +40,20 @@ if(BUILD_TESTING)
         target_compile_options(GravitySimulatorModelTests PRIVATE -Wall -Wextra -Wpedantic)
     endif()
     add_test(NAME GravitySimulatorModelTests COMMAND GravitySimulatorModelTests)
+
+    add_executable(GravitySimulatorWidgetTests
+        tests/SimulationWidgetTests.cpp
+        src/SimulationWidget.cpp
+        src/SimulationWidget.h
+    )
+    target_link_libraries(GravitySimulatorWidgetTests PRIVATE gravity_simulation Qt6::Widgets)
+    if(MSVC)
+        target_compile_options(GravitySimulatorWidgetTests PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(GravitySimulatorWidgetTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME GravitySimulatorWidgetTests COMMAND GravitySimulatorWidgetTests)
+    set_tests_properties(GravitySimulatorWidgetTests PROPERTIES
+        ENVIRONMENT "QT_QPA_PLATFORM=offscreen"
+    )
 endif()

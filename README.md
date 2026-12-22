@@ -1,7 +1,8 @@
 # GravitySimulator
 
 A C++ desktop application that visualizes point masses moving under Newtonian
-gravity. The simulation starts automatically when the window opens. It uses
+gravity. The simulation starts paused when the window opens; press Space to
+start or pause it. Press Escape to close the application. It uses
 Qt 6 Widgets for graphics and CMake for the build.
 
 ## Requirements

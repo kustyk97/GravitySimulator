@@ -1,6 +1,7 @@
 #include "SimulationWidget.h"
 
 #include <QColor>
+#include <QKeyEvent>
 #include <QPainter>
 #include <QPaintEvent>
 #include <QTimer>
@@ -14,11 +15,35 @@ SimulationWidget::SimulationWidget(QWidget* parent)
 {
     setMinimumSize(480, 360);
     setAutoFillBackground(false);
+    setFocusPolicy(Qt::StrongFocus);
     connect(timer_, &QTimer::timeout, this, [this] {
         simulation_.step(0.2);
         update();
     });
-    timer_->start(16);
+}
+
+void SimulationWidget::keyPressEvent(QKeyEvent* event)
+{
+    if (event->key() == Qt::Key_Escape)
+    {
+        close();
+        return;
+    }
+
+    if (event->key() == Qt::Key_Space)
+    {
+        if (timer_->isActive())
+        {
+            timer_->stop();
+        }
+        else
+        {
+            timer_->start(16);
+        }
+        return;
+    }
+
+    QWidget::keyPressEvent(event);
 }
 
 void SimulationWidget::paintEvent(QPaintEvent*)
