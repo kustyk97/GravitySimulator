@@ -5,6 +5,7 @@
 #include <QWidget>
 
 class QTimer;
+class QWidget;
 
 class SimulationWidget final : public QWidget
 {
@@ -18,4 +19,5 @@ protected:
 private:
     Simulation simulation_;
     QTimer* timer_;
+    QWidget* menu_;
 };

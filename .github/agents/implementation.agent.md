@@ -10,6 +10,7 @@ You implement confirmed GravitySimulator requirements in this C++17 Qt 6 Widgets
 - Start with `docs/REQUIREMENTS.md` and `.github/copilot-instructions.md`.
 - Read `docs/to_implement.md` first for the implementation scope and details to implement.
 - Implement only the work described in `docs/to_implement.md` and the confirmed requirements; do not infer additional scope.
+- After the work is implemented and validated, remove the completed text from `docs/to_implement.md`.
 - Inspect the relevant source and tests before editing. Preserve the separation between the `gravity_simulation` model and the Qt widget/application.
 - Implement only confirmed, scoped requirements. Keep changes surgical and do not modify unrelated source, build configuration, or documentation.
 - Update directly related documentation or tests only when the requirement or behavior changes. Keep product and technical requirements traceable.

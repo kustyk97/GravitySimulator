@@ -61,7 +61,7 @@ All future tasks come from `/Users/macbook/Desktop/Projects/GravitySimulator/doc
 - Add the task name and task description to `docs/REQUIREMENTS.md` before launching any subagents.
 - Do not begin code-reading, implementation, or review work until the task has been recorded in `docs/REQUIREMENTS.md`.
 - When a task is completed, rename `docs/tasks/newTask.md` to `<task_number>_<task_name>.md` and add a short description of the completed work to the renamed file.
-- Create a new empty `docs/tasks/newTask.md` after archiving the completed task.
+- After archiving the completed task, copy `docs/tasks/exampleTask.md` and rename the copy to `docs/tasks/newTask.md`.
 
 <!-- ## Agent Orchestration
 

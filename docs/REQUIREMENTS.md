@@ -2,11 +2,11 @@
 
 ## Current Task
 
-**Main menu:** When the application launches, the simulation must remain paused until the user presses the Space key.
+**Code review:** Review C++ source and headers for correctness, regressions, test gaps, and maintainability; add concise inline comments only where refactor opportunities are justified, without changing behavior.
 
 ## Purpose and Scope
 
-GravitySimulator is a windowed desktop application that visualizes mass points moving in a two-dimensional view under gravitational interaction. The simulation launches paused and advances after the user presses Space. No other UI elements or controls are currently defined.
+GravitySimulator is a windowed desktop application that visualizes mass points moving in a two-dimensional view under gravitational interaction. The application launches with a main menu and a paused default simulation in the background. The menu starts the simulation through the "Start simulation" control.
 
 ## Functional Requirements
 
@@ -22,9 +22,14 @@ GravitySimulator is a windowed desktop application that visualizes mass points m
 ### Scenarios and Controls
 
 - **FR-007 — Predefined scenario:** The application shall allow a predefined scenario of mass points to be loaded for simulation.
-- **FR-011 — Start paused:** The application shall launch with the simulation paused and shall not advance until the user presses Space.
+- **FR-011 — Start paused:** The application shall launch with the main menu visible and the simulation paused. It shall not advance until the user activates "Start simulation".
 - **FR-012 — Close with Escape:** The application shall close when the user presses the Escape key.
-- **FR-013 — Toggle simulation with Space:** The application shall toggle between paused and running states when the user presses the Space key.
+- **FR-013 — Toggle simulation with Space:** After the main menu is hidden, the application shall toggle between paused and running states when the user presses the Space key.
+- **FR-014 — Main menu on launch:** The application shall show a main menu when launched, with the default simulation paused as its background.
+- **FR-015 — Menu start control:** The main menu shall provide a "Start simulation" control that starts and closes or hides the menu.
+- **FR-016 — Menu controls:** The main menu shall provide "Simulation data", "Load simulation", and "Save simulation" controls, which may be present without implementing their actions.
+- **FR-017 — Menu close control:** The main menu shall provide a "Close app" control that closes the application.
+- **FR-018 — Block menu keyboard start:** When the main menu is visible, the Space key shall not start or toggle the simulation.
 
 ## Non-Functional Requirements
 
