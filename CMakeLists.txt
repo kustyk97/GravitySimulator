@@ -17,6 +17,8 @@ target_include_directories(gravity_simulation PUBLIC src)
 
 add_executable(GravitySimulator
     src/main.cpp
+    src/MainWindow.cpp
+    src/MainWindow.h
     src/SimulationWidget.cpp
     src/SimulationWidget.h
 )
@@ -43,6 +45,8 @@ if(BUILD_TESTING)
 
     add_executable(GravitySimulatorWidgetTests
         tests/SimulationWidgetTests.cpp
+        src/MainWindow.cpp
+        src/MainWindow.h
         src/SimulationWidget.cpp
         src/SimulationWidget.h
     )

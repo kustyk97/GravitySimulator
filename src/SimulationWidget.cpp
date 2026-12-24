@@ -1,101 +1,96 @@
 #include "SimulationWidget.h"
 
 #include <QColor>
-#include <QHBoxLayout>
 #include <QKeyEvent>
-#include <QLabel>
 #include <QPainter>
 #include <QPaintEvent>
-#include <QPushButton>
 #include <QTimer>
-#include <QVBoxLayout>
-#include <QWidget>
 
 #include <algorithm>
+#include <cmath>
+
+namespace
+{
+constexpr int MINIMUM_WIDGET_WIDTH = 480;
+constexpr int MINIMUM_WIDGET_HEIGHT = 360;
+constexpr int TIMER_INTERVAL_MILLISECONDS = 16;
+constexpr double SIMULATION_TIME_STEP = 0.2;
+constexpr double SCENE_WIDTH = 900.0;
+constexpr double SCENE_HEIGHT = 700.0;
+constexpr double HORIZONTAL_GRID_LIMIT = 450.0;
+constexpr double VERTICAL_GRID_LIMIT = 350.0;
+constexpr double GRID_COORDINATE_LIMIT_X = 400.0;
+constexpr double GRID_COORDINATE_LIMIT_Y = 350.0;
+constexpr double GRID_SPACING = 50.0;
+constexpr double GRID_PEN_WIDTH = 0.7;
+constexpr double AXIS_PEN_WIDTH = 1.0;
+constexpr double CENTRAL_MASS_THRESHOLD = 1000.0;
+constexpr double CENTRAL_POINT_RADIUS = 8.0;
+constexpr double SMALL_POINT_RADIUS_BASE = 3.0;
+constexpr double MINIMUM_POINT_RADIUS = 0.25;
+constexpr double HALO_RADIUS_SCALE = 2.4;
+constexpr double VIEW_CENTER_FACTOR = 0.5;
+
+const QColor BACKGROUND_COLOR(8, 12, 24);
+const QColor GRID_COLOR(36, 48, 68);
+const QColor AXIS_COLOR(70, 83, 106);
+const QColor CENTRAL_POINT_COLOR(255, 195, 92);
+const QColor SMALL_POINT_COLOR(109, 211, 255);
+const QColor CENTRAL_POINT_HALO_COLOR(255, 195, 92, 35);
+const QColor SMALL_POINT_HALO_COLOR(109, 211, 255, 35);
+}
 
 SimulationWidget::SimulationWidget(QWidget* parent)
     : QWidget(parent),
       simulation_(Simulation::defaultScenario()),
-      timer_(new QTimer(this)),
-      menu_(new QWidget(this))
+      timer_(new QTimer(this))
 {
-    setMinimumSize(480, 360);
+    setMinimumSize(MINIMUM_WIDGET_WIDTH, MINIMUM_WIDGET_HEIGHT);
     setAutoFillBackground(false);
     setFocusPolicy(Qt::StrongFocus);
 
-    auto* layout = new QHBoxLayout(this);
-    layout->setContentsMargins(0, 0, 0, 0);
-    layout->setSpacing(0);
-
-    menu_->setObjectName("mainMenu");
-    menu_->setFixedWidth(270);
-    menu_->setStyleSheet(
-        "QWidget#mainMenu { background-color: rgba(8, 12, 24, 220); }"
-        "QLabel { color: #f2f5fa; font-size: 20px; font-weight: 600; }"
-        "QPushButton { color: #f2f5fa; background-color: #1c2a40; "
-        "border: 1px solid #435574; border-radius: 5px; padding: 10px; "
-        "text-align: left; font-size: 14px; }"
-        "QPushButton:hover { background-color: #2a3d59; }");
-    auto* menuLayout = new QVBoxLayout(menu_);
-    menuLayout->setContentsMargins(24, 24, 24, 24);
-    menuLayout->setSpacing(12);
-    menuLayout->addWidget(new QLabel("Gravity Simulator", menu_));
-
-    auto addMenuButton = [menuLayout, this](const QString& text, const char* objectName) {
-        auto* button = new QPushButton(text, menu_);
-        button->setObjectName(QString::fromLatin1(objectName));
-        button->setFocusPolicy(Qt::NoFocus);
-        menuLayout->addWidget(button);
-        return button;
-    };
-
-    auto* startButton = addMenuButton("Start simulation", "startSimulationButton");
-    addMenuButton("Simulation data", "simulationDataButton");
-    addMenuButton("Load simulation", "loadSimulationButton");
-    addMenuButton("Save simulation", "saveSimulationButton");
-    auto* closeButton = addMenuButton("Close app", "closeAppButton");
-    menuLayout->addStretch(1);
-
-    layout->addWidget(menu_);
-    layout->addStretch(1);
-
-    connect(startButton, &QPushButton::clicked, this, [this] {
-        menu_->hide();
-        timer_->start(16);
-        setFocus();
-    });
-    connect(closeButton, &QPushButton::clicked, this, &QWidget::close);
-
     connect(timer_, &QTimer::timeout, this, [this] {
-        simulation_.step(0.2);
+        simulation_.step(SIMULATION_TIME_STEP);
         update();
     });
 }
 
+void SimulationWidget::startSimulation()
+{
+    timer_->start(TIMER_INTERVAL_MILLISECONDS);
+}
+
+void SimulationWidget::toggleSimulation()
+{
+    if (timer_->isActive())
+    {
+        timer_->stop();
+    }
+    else
+    {
+        timer_->start(TIMER_INTERVAL_MILLISECONDS);
+    }
+}
+
+double SimulationWidget::radiusForMass(double mass)
+{
+    if (!std::isfinite(mass) || mass <= 0.0)
+    {
+        return MINIMUM_POINT_RADIUS;
+    }
+    if (mass >= CENTRAL_MASS_THRESHOLD)
+    {
+        return CENTRAL_POINT_RADIUS;
+    }
+    return std::max(MINIMUM_POINT_RADIUS, SMALL_POINT_RADIUS_BASE + std::log10(mass));
+}
+
 void SimulationWidget::keyPressEvent(QKeyEvent* event)
 {
-    if (event->key() == Qt::Key_Escape)
-    {
-        close();
-        return;
-    }
-
     if (event->key() == Qt::Key_Space)
     {
-        if (!menu_->isHidden())
-        {
-            event->accept();
-            return;
-        }
-
-        if (timer_->isActive())
-        {
-            timer_->stop();
-        }
-        else
-        {
-            timer_->start(16);
-        }
+        toggleSimulation();
+        event->accept();
         return;
     }
 
@@ -106,42 +101,50 @@ void SimulationWidget::paintEvent(QPaintEvent*)
 {
     QPainter painter(this);
     painter.setRenderHint(QPainter::Antialiasing);
-    painter.fillRect(rect(), QColor(8, 12, 24));
+    painter.fillRect(rect(), BACKGROUND_COLOR);
 
-    const double scale = std::min(width() / 900.0, height() / 700.0);
-    painter.translate(width() * 0.5, height() * 0.5);
+    const double scale = std::min(width() / SCENE_WIDTH, height() / SCENE_HEIGHT);
+    painter.translate(width() * VIEW_CENTER_FACTOR, height() * VIEW_CENTER_FACTOR);
     painter.scale(scale, -scale);
 
-    QPen gridPen(QColor(36, 48, 68));
-    gridPen.setWidthF(0.7 / scale);
+    QPen gridPen(GRID_COLOR);
+    gridPen.setWidthF(GRID_PEN_WIDTH / scale);
     painter.setPen(gridPen);
-    for (int coordinate = -400; coordinate <= 400; coordinate += 50)
+    for (int coordinate = -static_cast<int>(GRID_COORDINATE_LIMIT_X);
+         coordinate <= static_cast<int>(GRID_COORDINATE_LIMIT_X);
+         coordinate += static_cast<int>(GRID_SPACING))
     {
-        painter.drawLine(QPointF(coordinate, -350), QPointF(coordinate, 350));
+        painter.drawLine(QPointF(coordinate, -GRID_COORDINATE_LIMIT_Y),
+                         QPointF(coordinate, GRID_COORDINATE_LIMIT_Y));
     }
-    for (int coordinate = -350; coordinate <= 350; coordinate += 50)
+    for (int coordinate = -static_cast<int>(GRID_COORDINATE_LIMIT_Y);
+         coordinate <= static_cast<int>(GRID_COORDINATE_LIMIT_Y);
+         coordinate += static_cast<int>(GRID_SPACING))
     {
-        painter.drawLine(QPointF(-450, coordinate), QPointF(450, coordinate));
+        painter.drawLine(QPointF(-HORIZONTAL_GRID_LIMIT, coordinate),
+                         QPointF(HORIZONTAL_GRID_LIMIT, coordinate));
     }
 
-    QPen axisPen(QColor(70, 83, 106));
-    axisPen.setWidthF(1.0 / scale);
+    QPen axisPen(AXIS_COLOR);
+    axisPen.setWidthF(AXIS_PEN_WIDTH / scale);
     painter.setPen(axisPen);
-    painter.drawLine(QPointF(-450, 0), QPointF(450, 0));
-    painter.drawLine(QPointF(0, -350), QPointF(0, 350));
+    painter.drawLine(QPointF(-HORIZONTAL_GRID_LIMIT, 0), QPointF(HORIZONTAL_GRID_LIMIT, 0));
+    painter.drawLine(QPointF(0, -VERTICAL_GRID_LIMIT), QPointF(0, VERTICAL_GRID_LIMIT));
 
     const auto& points = simulation_.points();
     for (std::size_t index = 0; index < points.size(); ++index)
     {
         const MassPoint& point = points[index];
-        const bool centralMass = point.mass >= 1000.0;
-        // TODO: Extract and clamp this display radius for all positive masses.
-        const double radius = centralMass ? 8.0 : 3.0 + std::log10(point.mass);
-        const QColor color = centralMass ? QColor(255, 195, 92) : QColor(109, 211, 255);
+        const bool centralMassPoint = point.mass >= CENTRAL_MASS_THRESHOLD;
+        const double radius = radiusForMass(point.mass);
+        const QColor& color = centralMassPoint ? CENTRAL_POINT_COLOR : SMALL_POINT_COLOR;
+        const QColor& haloColor =
+            centralMassPoint ? CENTRAL_POINT_HALO_COLOR : SMALL_POINT_HALO_COLOR;
 
         painter.setPen(Qt::NoPen);
-        painter.setBrush(QColor(color.red(), color.green(), color.blue(), 35));
-        painter.drawEllipse(QPointF(point.position.x, point.position.y), radius * 2.4, radius * 2.4);
+        painter.setBrush(haloColor);
+        painter.drawEllipse(QPointF(point.position.x, point.position.y),
+                            radius * HALO_RADIUS_SCALE, radius * HALO_RADIUS_SCALE);
         painter.setBrush(color);
         painter.drawEllipse(QPointF(point.position.x, point.position.y), radius, radius);
     }

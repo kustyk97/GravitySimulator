@@ -5,12 +5,14 @@
 #include <QWidget>
 
 class QTimer;
-class QWidget;
 
 class SimulationWidget final : public QWidget
 {
 public:
     explicit SimulationWidget(QWidget* parent = nullptr);
+    void startSimulation();
+    void toggleSimulation();
+    static double radiusForMass(double mass);
 
 protected:
     void paintEvent(QPaintEvent* event) override;
@@ -19,5 +21,4 @@ protected:
 private:
     Simulation simulation_;
     QTimer* timer_;
-    QWidget* menu_;
 };

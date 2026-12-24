@@ -1,4 +1,4 @@
-#include "SimulationWidget.h"
+#include "MainWindow.h"
 
 #include <QApplication>
 
@@ -6,9 +6,7 @@ int main(int argc, char* argv[])
 {
     QApplication application(argc, argv);
 
-    SimulationWidget window;
-    window.setWindowTitle("Gravity Simulator");
-    window.resize(1100, 800);
+    MainWindow window;
     window.show();
     window.setFocus();
 

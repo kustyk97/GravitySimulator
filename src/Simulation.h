@@ -25,7 +25,7 @@ struct MassPoint
 class Simulation
 {
 public:
-    static constexpr double gravitationalConstant = 1.0;
+    static constexpr double GRAVITATIONAL_CONSTANT = 1.0;
 
     explicit Simulation(std::vector<MassPoint> points);
     static Simulation defaultScenario();

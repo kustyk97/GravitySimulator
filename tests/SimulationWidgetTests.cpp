@@ -1,3 +1,4 @@
+#include "MainWindow.h"
 #include "SimulationWidget.h"
 
 #include <QApplication>
@@ -6,6 +7,7 @@
 #include <QTimer>
 
 #include <iostream>
+#include <limits>
 #include <stdexcept>
 
 namespace
@@ -20,13 +22,15 @@ void require(bool condition, const char* message)
 
 void testStartupAndControls()
 {
-    SimulationWidget widget;
-    QTimer* timer = widget.findChild<QTimer*>();
-    QPushButton* startButton = widget.findChild<QPushButton*>("startSimulationButton");
-    QPushButton* dataButton = widget.findChild<QPushButton*>("simulationDataButton");
-    QPushButton* loadButton = widget.findChild<QPushButton*>("loadSimulationButton");
-    QPushButton* saveButton = widget.findChild<QPushButton*>("saveSimulationButton");
-    QWidget* menu = widget.findChild<QWidget*>("mainMenu");
+    MainWindow window;
+    SimulationWidget* simulation = window.simulationWidget();
+    require(simulation != nullptr, "The main window should contain the simulation widget.");
+    QTimer* timer = simulation->findChild<QTimer*>();
+    QPushButton* startButton = window.findChild<QPushButton*>("startSimulationButton");
+    QPushButton* dataButton = window.findChild<QPushButton*>("simulationDataButton");
+    QPushButton* loadButton = window.findChild<QPushButton*>("loadSimulationButton");
+    QPushButton* saveButton = window.findChild<QPushButton*>("saveSimulationButton");
+    QWidget* menu = window.mainMenu();
 
     require(timer != nullptr, "The simulation timer should be owned by the widget.");
     require(menu != nullptr, "The main menu should be created.");
@@ -40,7 +44,7 @@ void testStartupAndControls()
     require(saveButton->text() == "Save simulation", "The save control should have its semantic label.");
     require(!timer->isActive(), "The simulation should launch paused.");
 
-    widget.show();
+    window.show();
     QApplication::processEvents();
     require(menu->isVisible(), "The main menu should be visible at startup.");
     require(dataButton->isVisible(), "The Simulation data control should be visible.");
@@ -48,7 +52,7 @@ void testStartupAndControls()
     require(saveButton->isVisible(), "The Save simulation control should be visible.");
 
     QKeyEvent startEvent(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier);
-    QApplication::sendEvent(&widget, &startEvent);
+    QApplication::sendEvent(simulation, &startEvent);
     require(!timer->isActive(), "Space should not start the simulation while the menu is visible.");
 
     dataButton->click();
@@ -62,40 +66,58 @@ void testStartupAndControls()
     require(!menu->isVisible(), "Starting the simulation should hide the main menu.");
 
     QKeyEvent pauseEvent(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier);
-    QApplication::sendEvent(&widget, &pauseEvent);
+    QApplication::sendEvent(simulation, &pauseEvent);
     require(!timer->isActive(), "Space should pause a running simulation after the menu is hidden.");
 
     QKeyEvent resumeEvent(QEvent::KeyPress, Qt::Key_Space, Qt::NoModifier);
-    QApplication::sendEvent(&widget, &resumeEvent);
+    QApplication::sendEvent(simulation, &resumeEvent);
     require(timer->isActive(), "Space should resume a paused simulation after the menu is hidden.");
 
     QKeyEvent closeEvent(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
-    QApplication::sendEvent(&widget, &closeEvent);
-    require(!widget.isVisible(), "Escape should close the widget.");
+    QApplication::sendEvent(simulation, &closeEvent);
+    require(!window.isVisible(), "Escape should close the application.");
 }
 
 void testCloseControl()
 {
-    SimulationWidget widget;
-    QPushButton* closeButton = widget.findChild<QPushButton*>("closeAppButton");
+    MainWindow window;
+    QPushButton* closeButton = window.findChild<QPushButton*>("closeAppButton");
     require(closeButton != nullptr, "The Close app control should be present.");
     require(closeButton->text() == "Close app", "The close control should have its semantic label.");
 
-    widget.show();
+    window.show();
     QApplication::processEvents();
     closeButton->click();
-    require(!widget.isVisible(), "The Close app control should close the widget.");
+    require(!window.isVisible(), "The Close app control should close the application.");
 }
 
 void testEscapeClosesMenu()
 {
-    SimulationWidget widget;
-    widget.show();
+    MainWindow window;
+    SimulationWidget* simulation = window.simulationWidget();
+    window.show();
     QApplication::processEvents();
 
     QKeyEvent closeEvent(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
-    QApplication::sendEvent(&widget, &closeEvent);
-    require(!widget.isVisible(), "Escape should close the widget while the main menu is visible.");
+    QApplication::sendEvent(simulation, &closeEvent);
+    require(!window.isVisible(), "Escape should close the application while the main menu is visible.");
+}
+
+void testSimulationWidgetDoesNotOwnMenu()
+{
+    SimulationWidget widget;
+    QWidget* menu = widget.findChild<QWidget*>("mainMenu");
+    require(menu == nullptr, "SimulationWidget should not construct or own the main menu.");
+}
+
+void testPositiveMassRenderingRadii()
+{
+    require(SimulationWidget::radiusForMass(std::numeric_limits<double>::denorm_min()) > 0.0,
+            "The smallest positive finite mass should have a positive rendering radius.");
+    require(SimulationWidget::radiusForMass(1.0) > 0.0,
+            "An ordinary positive mass should have a positive rendering radius.");
+    require(SimulationWidget::radiusForMass(std::numeric_limits<double>::max()) > 0.0,
+            "The largest finite mass should have a positive rendering radius.");
 }
 }
 
@@ -107,6 +129,8 @@ int main(int argc, char* argv[])
         testStartupAndControls();
         testCloseControl();
         testEscapeClosesMenu();
+        testSimulationWidgetDoesNotOwnMenu();
+        testPositiveMassRenderingRadii();
     }
     catch (const std::exception& error)
     {

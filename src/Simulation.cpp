@@ -51,21 +51,34 @@ Simulation::Simulation(std::vector<MassPoint> points)
 
 Simulation Simulation::defaultScenario()
 {
-    constexpr double centralMass = 80000.0;
-    constexpr double binaryRadius = 30.0;
-    constexpr double totalCentralMass = 2.0 * centralMass;
+    constexpr double CENTRAL_MASS = 80000.0;
+    constexpr double BINARY_RADIUS = 30.0;
+    constexpr double TOTAL_CENTRAL_MASS = 2.0 * CENTRAL_MASS;
+    constexpr double BINARY_ORBIT_DENOMINATOR_FACTOR = 4.0;
+    constexpr double POSITIVE_BINARY_POSITION_FACTOR = 2.0;
+    constexpr double INNER_ORBIT_MASS = 14.0;
+    constexpr double INNER_ORBIT_RADIUS = 130.0;
+    constexpr double MIDDLE_ORBIT_MASS = 20.0;
+    constexpr double MIDDLE_ORBIT_RADIUS = 225.0;
+    constexpr double OUTER_ORBIT_MASS = 18.0;
+    constexpr double OUTER_ORBIT_RADIUS = 320.0;
     const double binarySpeed = std::sqrt(
-        gravitationalConstant * centralMass / (4.0 * binaryRadius));
+        GRAVITATIONAL_CONSTANT * CENTRAL_MASS /
+        (BINARY_ORBIT_DENOMINATOR_FACTOR * BINARY_RADIUS));
     const auto orbitalSpeed = [](double radius) {
-        return std::sqrt(gravitationalConstant * totalCentralMass / radius);
+        return std::sqrt(GRAVITATIONAL_CONSTANT * TOTAL_CENTRAL_MASS / radius);
     };
 
     return Simulation({
-        {centralMass, {-binaryRadius, 0.0}, {0.0, -binarySpeed}},
-        {centralMass, {2*binaryRadius, 0.0}, {0.0, binarySpeed}},
-        {14.0, {130.0, 0.0}, {0.0, orbitalSpeed(130.0)}},
-        {20.0, {-225.0, 0.0}, {0.0, -orbitalSpeed(225.0)}},
-        {18.0, {0.0, -320.0}, {orbitalSpeed(320.0), 0.0}},
+        {CENTRAL_MASS, {-BINARY_RADIUS, 0.0}, {0.0, -binarySpeed}},
+        {CENTRAL_MASS - 2000, {POSITIVE_BINARY_POSITION_FACTOR * BINARY_RADIUS, 0.0},
+         {0.0, binarySpeed}},
+        {INNER_ORBIT_MASS, {INNER_ORBIT_RADIUS, 0.0},
+         {0.0, orbitalSpeed(INNER_ORBIT_RADIUS)}},
+        {MIDDLE_ORBIT_MASS, {-MIDDLE_ORBIT_RADIUS, 0.0},
+         {0.0, -orbitalSpeed(MIDDLE_ORBIT_RADIUS)}},
+        {OUTER_ORBIT_MASS, {0.0, -OUTER_ORBIT_RADIUS},
+         {orbitalSpeed(OUTER_ORBIT_RADIUS), 0.0}},
     });
 }
 
@@ -105,7 +118,7 @@ Vector2 Simulation::forceBetween(const MassPoint& first, const MassPoint& second
         return {};
     }
 
-    const double forceScale = gravitationalConstant * first.mass * second.mass /
+    const double forceScale = GRAVITATIONAL_CONSTANT * first.mass * second.mass /
                               (distanceSquared * std::sqrt(distanceSquared));
     return displacement * forceScale;
 }

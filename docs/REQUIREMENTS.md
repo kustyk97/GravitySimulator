@@ -2,7 +2,7 @@
 
 ## Current Task
 
-**Code review:** Review C++ source and headers for correctness, regressions, test gaps, and maintainability; add concise inline comments only where refactor opportunities are justified, without changing behavior.
+**C++ refactor and style rules:** Review and refactor the C++ code. Replace magic numbers with named constants, define colors as const values at the top of their files, and add these rules in a new section of `.github/copilot-instructions.md`.
 
 ## Purpose and Scope
 
