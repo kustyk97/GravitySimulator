@@ -10,6 +10,9 @@ panel to the right of the menu. The panel lists each mass point with its ID,
 name, mass, position, and velocity. Its row delete control, **Add object**
 button, and **Remove all objects** button update the active simulation
 scenario immediately. Click **Simulation data** again to close the panel.
+The main menu's **Load simulation** and **Save simulation** controls open the
+system file dialog for JSON files. Loading replaces the active point set after
+successful deserialization; saving writes the active point set.
 
 ## Requirements
 

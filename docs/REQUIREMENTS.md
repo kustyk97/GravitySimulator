@@ -2,7 +2,7 @@
 
 ## Current Task
 
-**Serialize MassPoint to file:** Add JSON file serialization for mass points, including name, mass, position, and velocity. Serialization shall be implemented in a separate serializer class and shall not be implemented inside `src/Simulation.cpp`.
+**Connect load and save buttons to serializer:** Connect the Load simulation and Save simulation buttons to `SimulationSerializer`. Let the user choose the serialization path with the operating system's standard file dialog.
 
 ## Purpose and Scope
 
@@ -32,6 +32,7 @@ GravitySimulator is a windowed desktop application that visualizes mass points m
 - **FR-018 — Block menu keyboard start:** When the main menu is visible, the Space key shall not start or toggle the simulation.
 - **FR-019 — Mass-point appearance:** Each simulated point shall have a randomly assigned color that remains stable while displayed, and its circle size shall depend on its mass.
 - **FR-020 — Custom simulation data panel:** The "Simulation data" menu control shall toggle a right-side panel containing Name, Mass, Position (x,y), Velocity (x,y), and unnamed delete-action columns, plus "add new" and "clear all" controls. Name and Mass shall use editable `QLineEdit` cells, with Mass initialized to a reasonable value such as "1". Each row shall have a stable internal ID that is not displayed as a table column. Position and Velocity shall each use a vector-input widget containing numeric X and Y `QLineEdit` components, displayed with fixed punctuation as `(<x>, <y>)` and formatted to that string through the widget API. Component fields shall have no arbitrary coordinate bounds or decimal precision limit and shall allow normal numeric editing, including intermediate values. The table shall be compact, fixed-width, left-aligned with visible left padding, and vertically scrollable for many rows. Row additions, valid edits, individual removals, and clearing shall update the corresponding panel-managed points in the `Simulation` model. Invalid or incomplete field contents shall leave the model's previous point unchanged. The `SimulationDataPanel` shall own UI-to-model synchronization and hold a `Simulation` reference; `SimulationWidget` shall observe model changes and maintain rendering state without the panel depending on `SimulationWidget`. Clearing panel rows shall preserve points not managed by the panel.
+- **FR-021 — Load and save simulations:** The "Load simulation" and "Save simulation" menu controls shall use Qt's native/system file dialog to choose a JSON path. Loading shall replace the active `Simulation` points only after successful deserialization and shall update the widget observer/rendering state and data panel. Saving shall serialize the active simulation points. Cancellation shall make no changes, and serializer or file failures shall be reported through the Qt UI and logged.
 
 ## Non-Functional Requirements
 

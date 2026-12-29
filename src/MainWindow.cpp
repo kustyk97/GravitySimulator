@@ -2,13 +2,19 @@
 
 #include "SimulationDataPanel.h"
 #include "SimulationWidget.h"
+#include "SimulationSerializer.h"
 
 #include <QColor>
+#include <QDebug>
+#include <QFileDialog>
 #include <QKeyEvent>
 #include <QLabel>
+#include <QMessageBox>
 #include <QPushButton>
 #include <QResizeEvent>
 #include <QVBoxLayout>
+
+#include <utility>
 
 namespace
 {
@@ -53,7 +59,9 @@ MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent),
       simulationWidget_(new SimulationWidget(this)),
       menu_(new QWidget(this)),
-      dataPanel_(new SimulationDataPanel(simulationWidget_->simulation(), this))
+      dataPanel_(new SimulationDataPanel(simulationWidget_->simulation(), this)),
+      loadPathProvider_(),
+      savePathProvider_()
 {
     setWindowTitle(WINDOW_TITLE);
     setMinimumSize(MINIMUM_WINDOW_WIDTH, MINIMUM_WINDOW_HEIGHT);
@@ -81,8 +89,8 @@ MainWindow::MainWindow(QWidget* parent)
 
     auto* startButton = addMenuButton("Start simulation", "startSimulationButton");
     auto* dataButton = addMenuButton("Simulation data", "simulationDataButton");
-    addMenuButton("Load simulation", "loadSimulationButton");
-    addMenuButton("Save simulation", "saveSimulationButton");
+    auto* loadButton = addMenuButton("Load simulation", "loadSimulationButton");
+    auto* saveButton = addMenuButton("Save simulation", "saveSimulationButton");
     auto* closeButton = addMenuButton("Close app", "closeAppButton");
     menuLayout->addStretch(1);
 
@@ -95,6 +103,26 @@ MainWindow::MainWindow(QWidget* parent)
     connect(dataButton, &QPushButton::clicked, this, [this] {
         dataPanel_->setVisible(!dataPanel_->isVisible());
         dataPanel_->raise();
+    });
+    connect(loadButton, &QPushButton::clicked, this, [this] {
+        const QString filePath = loadPathProvider_ ?
+            loadPathProvider_() :
+            QFileDialog::getOpenFileName(this, "Load simulation", QString(),
+                                         "JSON files (*.json);;All files (*)");
+        if (!filePath.isEmpty())
+        {
+            loadSimulationFromFile(filePath);
+        }
+    });
+    connect(saveButton, &QPushButton::clicked, this, [this] {
+        const QString filePath = savePathProvider_ ?
+            savePathProvider_() :
+            QFileDialog::getSaveFileName(this, "Save simulation", QString(),
+                                         "JSON files (*.json);;All files (*)");
+        if (!filePath.isEmpty())
+        {
+            saveSimulationToFile(filePath);
+        }
     });
     connect(closeButton, &QPushButton::clicked, this, &QWidget::close);
 
@@ -117,6 +145,49 @@ QWidget* MainWindow::mainMenu() const
 QWidget* MainWindow::simulationDataPanel() const
 {
     return dataPanel_;
+}
+
+void MainWindow::setLoadPathProvider(PathProvider provider)
+{
+    loadPathProvider_ = std::move(provider);
+}
+
+void MainWindow::setSavePathProvider(PathProvider provider)
+{
+    savePathProvider_ = std::move(provider);
+}
+
+void MainWindow::loadSimulationFromFile(const QString& filePath)
+{
+    std::vector<MassPoint> loadedPoints;
+    QString errorMessage;
+    if (!SimulationSerializer::loadFromJsonFile(filePath, loadedPoints,
+                                               &errorMessage))
+    {
+        const QString message = errorMessage.isEmpty()
+            ? "Could not load the simulation."
+            : errorMessage;
+        qWarning().noquote() << "Load simulation error:" << message;
+        QMessageBox::warning(this, "Load simulation", message);
+        return;
+    }
+
+    simulationWidget_->setPoints(std::move(loadedPoints));
+    dataPanel_->synchronizeWithLoadedPoints(simulationWidget_->points());
+}
+
+void MainWindow::saveSimulationToFile(const QString& filePath)
+{
+    QString errorMessage;
+    if (!SimulationSerializer::saveToJsonFile(simulationWidget_->points(),
+                                              filePath, &errorMessage))
+    {
+        const QString message = errorMessage.isEmpty()
+            ? "Could not save the simulation."
+            : errorMessage;
+        qWarning().noquote() << "Save simulation error:" << message;
+        QMessageBox::warning(this, "Save simulation", message);
+    }
 }
 
 void MainWindow::resizeEvent(QResizeEvent* event)

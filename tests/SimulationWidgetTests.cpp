@@ -4,6 +4,7 @@
 #include "VectorInputWidget.h"
 
 #include <QApplication>
+#include <QFile>
 #include <QImage>
 #include <QKeyEvent>
 #include <QLabel>
@@ -11,6 +12,7 @@
 #include <QPushButton>
 #include <QScrollBar>
 #include <QTableWidget>
+#include <QTemporaryDir>
 #include <QTimer>
 
 #include <iostream>
@@ -44,6 +46,8 @@ void testStartupAndControls()
     QPushButton* loadButton = window.findChild<QPushButton*>("loadSimulationButton");
     QPushButton* saveButton = window.findChild<QPushButton*>("saveSimulationButton");
     QWidget* menu = window.mainMenu();
+    window.setLoadPathProvider([] { return QString(); });
+    window.setSavePathProvider([] { return QString(); });
 
     require(timer != nullptr, "The simulation timer should be owned by the widget.");
     require(menu != nullptr, "The main menu should be created.");
@@ -90,6 +94,45 @@ void testStartupAndControls()
     QKeyEvent closeEvent(QEvent::KeyPress, Qt::Key_Escape, Qt::NoModifier);
     QApplication::sendEvent(simulation, &closeEvent);
     require(!window.isVisible(), "Escape should close the application.");
+}
+
+void testLoadAndSaveFileIntegration()
+{
+    QTemporaryDir temporaryDirectory;
+    require(temporaryDirectory.isValid(), "A temporary directory should be available for serializer tests.");
+    const QString filePath = temporaryDirectory.filePath("simulation.json");
+
+    MainWindow window;
+    SimulationWidget* simulation = window.simulationWidget();
+    simulation->addPoint({12.5, {3.0, -4.0}, {0.25, -0.75}, "Saved planet"});
+
+    auto* saveButton =
+        window.findChild<QPushButton*>("saveSimulationButton");
+    require(saveButton != nullptr, "The save simulation button should exist.");
+    window.setSavePathProvider([filePath] { return filePath; });
+    saveButton->click();
+    require(QFile::exists(filePath), "Saving through MainWindow should create the JSON file.");
+
+    simulation->clearPoints();
+    require(simulation->points().empty(), "The test should clear the model before loading.");
+    auto* loadButton =
+        window.findChild<QPushButton*>("loadSimulationButton");
+    require(loadButton != nullptr, "The load simulation button should exist.");
+    window.setLoadPathProvider([filePath] { return filePath; });
+    loadButton->click();
+
+    require(simulation->points().size() == 1,
+            "Loading through MainWindow should replace the active simulation points.");
+    const MassPoint& loaded = simulation->points().front();
+    require(loaded.name == "Saved planet" && loaded.mass == 12.5 &&
+            loaded.position.x == 3.0 && loaded.position.y == -4.0 &&
+            loaded.velocity.x == 0.25 && loaded.velocity.y == -0.75,
+            "Loading through MainWindow should apply the deserialized point values.");
+
+    auto* panel = qobject_cast<SimulationDataPanel*>(window.simulationDataPanel());
+    require(panel != nullptr, "The data panel should be available after loading.");
+    require(panel->tableWidget()->rowCount() == 1,
+            "Loading should synchronize the data panel with loaded simulation points.");
 }
 
 void testCloseControl()
@@ -445,6 +488,7 @@ int main(int argc, char* argv[])
     try
     {
         testStartupAndControls();
+        testLoadAndSaveFileIntegration();
         testCloseControl();
         testEscapeClosesMenu();
         testCustomSimulationDataPanel();

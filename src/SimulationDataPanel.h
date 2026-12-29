@@ -16,6 +16,7 @@ class SimulationDataPanel final : public QWidget
 public:
     SimulationDataPanel(Simulation& simulation, QWidget* parent = nullptr);
     QTableWidget* tableWidget() const;
+    void synchronizeWithLoadedPoints(const std::vector<MassPoint>& points);
 
 signals:
     void rowAdded(int id, const QString& name, const QString& mass,
@@ -40,4 +41,5 @@ private:
     QTableWidget* table_;
     int nextId_;
     std::map<int, std::size_t> simulationIndices_;
+    bool suppressModelSynchronization_;
 };

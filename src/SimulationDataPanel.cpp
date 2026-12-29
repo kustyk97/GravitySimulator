@@ -125,7 +125,8 @@ SimulationDataPanel::SimulationDataPanel(Simulation& simulation, QWidget* parent
     : QWidget(parent),
       simulation_(simulation),
       table_(nullptr),
-      nextId_(1)
+      nextId_(1),
+      suppressModelSynchronization_(false)
 {
     setObjectName("simulationDataPanel");
     setAttribute(Qt::WA_StyledBackground);
@@ -195,6 +196,42 @@ SimulationDataPanel::SimulationDataPanel(Simulation& simulation, QWidget* parent
 QTableWidget* SimulationDataPanel::tableWidget() const
 {
     return table_;
+}
+
+void SimulationDataPanel::synchronizeWithLoadedPoints(
+    const std::vector<MassPoint>& points)
+{
+    table_->setRowCount(0);
+    simulationIndices_.clear();
+    suppressModelSynchronization_ = true;
+
+    for (std::size_t pointIndex = 0; pointIndex < points.size(); ++pointIndex)
+    {
+        addRow();
+        const int row = table_->rowCount() - 1;
+        const int id = table_->item(row, 0)->data(DATA_ROW_ID_ROLE).toInt();
+        const MassPoint& point = points[pointIndex];
+
+        qobject_cast<QLineEdit*>(table_->cellWidget(row, 0))->setText(point.name);
+        qobject_cast<QLineEdit*>(table_->cellWidget(row, 1))->setText(
+            QString::number(point.mass, 'g', 17));
+        auto* positionInput =
+            qobject_cast<VectorInputWidget*>(table_->cellWidget(row, 2));
+        positionInput->xLineEdit()->setText(
+            QString::number(point.position.x, 'g', 17));
+        positionInput->yLineEdit()->setText(
+            QString::number(point.position.y, 'g', 17));
+        auto* velocityInput =
+            qobject_cast<VectorInputWidget*>(table_->cellWidget(row, 3));
+        velocityInput->xLineEdit()->setText(
+            QString::number(point.velocity.x, 'g', 17));
+        velocityInput->yLineEdit()->setText(
+            QString::number(point.velocity.y, 'g', 17));
+
+        simulationIndices_[id] = pointIndex;
+    }
+
+    suppressModelSynchronization_ = false;
 }
 
 void SimulationDataPanel::addRow()
@@ -281,6 +318,10 @@ void SimulationDataPanel::synchronizeAddedRow(
     int id, const QString& name, const QString& mass,
     const QString& position, const QString& velocity)
 {
+    if (suppressModelSynchronization_)
+    {
+        return;
+    }
     if (simulationIndices_.find(id) != simulationIndices_.end())
     {
         return;
@@ -300,6 +341,10 @@ void SimulationDataPanel::synchronizeEditedRow(
     int id, const QString& name, const QString& mass,
     const QString& position, const QString& velocity)
 {
+    if (suppressModelSynchronization_)
+    {
+        return;
+    }
     MassPoint point{};
     if (!parseMassPoint(name, mass, position, velocity, &point))
     {
@@ -318,6 +363,10 @@ void SimulationDataPanel::synchronizeEditedRow(
 
 void SimulationDataPanel::synchronizeRemovedRow(int id)
 {
+    if (suppressModelSynchronization_)
+    {
+        return;
+    }
     const auto index = simulationIndices_.find(id);
     if (index == simulationIndices_.end())
     {
@@ -342,6 +391,10 @@ void SimulationDataPanel::synchronizeRemovedRow(int id)
 
 void SimulationDataPanel::synchronizeClearedRows()
 {
+    if (suppressModelSynchronization_)
+    {
+        return;
+    }
     std::vector<std::size_t> indices;
     indices.reserve(simulationIndices_.size());
     for (const auto& entry : simulationIndices_)
