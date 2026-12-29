@@ -2,6 +2,7 @@
 #include "SimulationWidget.h"
 
 #include <QApplication>
+#include <QImage>
 #include <QKeyEvent>
 #include <QPushButton>
 #include <QTimer>
@@ -118,6 +119,32 @@ void testPositiveMassRenderingRadii()
             "An ordinary positive mass should have a positive rendering radius.");
     require(SimulationWidget::radiusForMass(std::numeric_limits<double>::max()) > 0.0,
             "The largest finite mass should have a positive rendering radius.");
+    require(SimulationWidget::radiusForMass(1.0) < SimulationWidget::radiusForMass(10.0) &&
+                SimulationWidget::radiusForMass(10.0) < SimulationWidget::radiusForMass(100.0),
+            "Increasing mass should increase the rendering radius.");
+}
+
+QImage renderWidget(SimulationWidget& widget)
+{
+    QImage image(widget.size(), QImage::Format_ARGB32);
+    image.fill(Qt::transparent);
+    widget.render(&image);
+    return image;
+}
+
+void testRandomPointColorsRemainStableAcrossFrames()
+{
+    SimulationWidget firstWidget;
+    firstWidget.resize(900, 700);
+    const QImage firstFrame = renderWidget(firstWidget);
+    const QImage repeatedFrame = renderWidget(firstWidget);
+    require(firstFrame == repeatedFrame,
+            "A mass point's randomly assigned color should remain stable across repaints.");
+
+    SimulationWidget secondWidget;
+    secondWidget.resize(900, 700);
+    require(firstFrame != renderWidget(secondWidget),
+            "Newly initialized widgets should receive independently randomized point colors.");
 }
 }
 
@@ -131,6 +158,7 @@ int main(int argc, char* argv[])
         testEscapeClosesMenu();
         testSimulationWidgetDoesNotOwnMenu();
         testPositiveMassRenderingRadii();
+        testRandomPointColorsRemainStableAcrossFrames();
     }
     catch (const std::exception& error)
     {

@@ -2,7 +2,7 @@
 
 ## Current Task
 
-**C++ refactor and style rules:** Review and refactor the C++ code. Replace magic numbers with named constants, define colors as const values at the top of their files, and add these rules in a new section of `.github/copilot-instructions.md`.
+**Random mass-point appearance:** Give each simulated object a random, stable color and make the rendered circle size depend on its mass.
 
 ## Purpose and Scope
 
@@ -30,6 +30,7 @@ GravitySimulator is a windowed desktop application that visualizes mass points m
 - **FR-016 — Menu controls:** The main menu shall provide "Simulation data", "Load simulation", and "Save simulation" controls, which may be present without implementing their actions.
 - **FR-017 — Menu close control:** The main menu shall provide a "Close app" control that closes the application.
 - **FR-018 — Block menu keyboard start:** When the main menu is visible, the Space key shall not start or toggle the simulation.
+- **FR-019 — Mass-point appearance:** Each simulated point shall have a randomly assigned color that remains stable while displayed, and its circle size shall depend on its mass.
 
 ## Non-Functional Requirements
 

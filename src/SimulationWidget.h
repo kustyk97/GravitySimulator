@@ -2,7 +2,10 @@
 
 #include "Simulation.h"
 
+#include <QColor>
 #include <QWidget>
+
+#include <vector>
 
 class QTimer;
 
@@ -20,5 +23,6 @@ protected:
 
 private:
     Simulation simulation_;
+    std::vector<QColor> pointColors_;
     QTimer* timer_;
 };

@@ -73,7 +73,7 @@ Simulation Simulation::defaultScenario()
         {CENTRAL_MASS, {-BINARY_RADIUS, 0.0}, {0.0, -binarySpeed}},
         {CENTRAL_MASS - 2000, {POSITIVE_BINARY_POSITION_FACTOR * BINARY_RADIUS, 0.0},
          {0.0, binarySpeed}},
-        {INNER_ORBIT_MASS, {INNER_ORBIT_RADIUS, 0.0},
+        {2000, {INNER_ORBIT_RADIUS, 0.0},
          {0.0, orbitalSpeed(INNER_ORBIT_RADIUS)}},
         {MIDDLE_ORBIT_MASS, {-MIDDLE_ORBIT_RADIUS, 0.0},
          {0.0, -orbitalSpeed(MIDDLE_ORBIT_RADIUS)}},

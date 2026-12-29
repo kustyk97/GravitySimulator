@@ -4,10 +4,12 @@
 #include <QKeyEvent>
 #include <QPainter>
 #include <QPaintEvent>
+#include <QRandomGenerator>
 #include <QTimer>
 
 #include <algorithm>
 #include <cmath>
+#include <vector>
 
 namespace
 {
@@ -30,19 +32,34 @@ constexpr double SMALL_POINT_RADIUS_BASE = 3.0;
 constexpr double MINIMUM_POINT_RADIUS = 0.25;
 constexpr double HALO_RADIUS_SCALE = 2.4;
 constexpr double VIEW_CENTER_FACTOR = 0.5;
+constexpr int MINIMUM_RANDOM_POINT_HUE = 0;
+constexpr int MAXIMUM_RANDOM_POINT_HUE = 359;
+constexpr int RANDOM_POINT_SATURATION = 190;
+constexpr int RANDOM_POINT_VALUE = 255;
+constexpr int POINT_HALO_ALPHA = 35;
 
 const QColor BACKGROUND_COLOR(8, 12, 24);
 const QColor GRID_COLOR(36, 48, 68);
 const QColor AXIS_COLOR(70, 83, 106);
-const QColor CENTRAL_POINT_COLOR(255, 195, 92);
-const QColor SMALL_POINT_COLOR(109, 211, 255);
-const QColor CENTRAL_POINT_HALO_COLOR(255, 195, 92, 35);
-const QColor SMALL_POINT_HALO_COLOR(109, 211, 255, 35);
+
+std::vector<QColor> createPointColors(std::size_t pointCount)
+{
+    std::vector<QColor> colors;
+    colors.reserve(pointCount);
+    for (std::size_t index = 0; index < pointCount; ++index)
+    {
+        const int hue = QRandomGenerator::global()->bounded(
+            MINIMUM_RANDOM_POINT_HUE, MAXIMUM_RANDOM_POINT_HUE + 1);
+        colors.push_back(QColor::fromHsv(hue, RANDOM_POINT_SATURATION, RANDOM_POINT_VALUE));
+    }
+    return colors;
+}
 }
 
 SimulationWidget::SimulationWidget(QWidget* parent)
     : QWidget(parent),
       simulation_(Simulation::defaultScenario()),
+      pointColors_(createPointColors(simulation_.points().size())),
       timer_(new QTimer(this))
 {
     setMinimumSize(MINIMUM_WIDGET_WIDTH, MINIMUM_WIDGET_HEIGHT);
@@ -135,11 +152,10 @@ void SimulationWidget::paintEvent(QPaintEvent*)
     for (std::size_t index = 0; index < points.size(); ++index)
     {
         const MassPoint& point = points[index];
-        const bool centralMassPoint = point.mass >= CENTRAL_MASS_THRESHOLD;
         const double radius = radiusForMass(point.mass);
-        const QColor& color = centralMassPoint ? CENTRAL_POINT_COLOR : SMALL_POINT_COLOR;
-        const QColor& haloColor =
-            centralMassPoint ? CENTRAL_POINT_HALO_COLOR : SMALL_POINT_HALO_COLOR;
+        const QColor& color = pointColors_[index];
+        QColor haloColor = color;
+        haloColor.setAlpha(POINT_HALO_ALPHA);
 
         painter.setPen(Qt::NoPen);
         painter.setBrush(haloColor);

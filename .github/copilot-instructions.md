@@ -61,6 +61,7 @@ ctest --test-dir build/cmake --output-on-failure
 - Keep standard structural literals such as `0` and `1` loop bounds when their meaning is intrinsic; do not name ordinary arithmetic zero or make straightforward code unreadable.
 - Define every color used by a C++ source file as a named `const QColor` palette value near the top of that source file, using `UPPER_SNAKE_CASE`. Reuse palette values rather than repeating RGB or RGBA literals.
 - If a color is used in a stylesheet, keep its named `QColor` value in the same source-file palette and construct the stylesheet from that palette value; do not duplicate color literals in stylesheet strings.
+- For intentionally randomized per-object colors, name the hue/saturation/value policy constants near the top of the source file and generate/store each object's color once; do not randomize colors during painting.
 
 ## Task Intake
 
