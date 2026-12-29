@@ -68,7 +68,7 @@ QColor createPointColor()
 
 SimulationWidget::SimulationWidget(QWidget* parent)
     : QWidget(parent),
-      simulation_(Simulation::defaultScenario()),
+      simulation_({}),
       pointColors_(createPointColors(simulation_.points().size())),
       timer_(new QTimer(this))
 {

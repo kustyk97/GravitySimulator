@@ -10,7 +10,7 @@ Requirements: CMake 3.21+, a C++17 compiler, and Qt 6.2+ Widgets. The project ta
 
 - `CMakeLists.txt` defines the `gravity_simulation` library, the `GravitySimulator` executable, and CTest model tests.
 - `src/` contains the simulation model (`Simulation.cpp/.h`), Qt widget (`SimulationWidget.cpp/.h`), and application entry point (`main.cpp`).
-- `tests/SimulationTests.cpp` verifies Newtonian force scaling, motion, coincident-point behavior, and the default scenario.
+- `tests/SimulationTests.cpp` verifies Newtonian force scaling, motion, and coincident-point behavior.
 - `docs/REQUIREMENTS.md` defines the project requirements.
 - `docs/tasks/` contains `newTask.md` for the active task and archived completed tasks as `<task_number>_<task_name>.mp`.
 - `README.md` contains the user-facing requirements and run instructions.
@@ -57,7 +57,6 @@ ctest --test-dir build/cmake --output-on-failure
 
 - Avoid unexplained magic numbers in C++ source and test code. Define named `constexpr` or `const` policy values near the top of the relevant C++ source file.
 - Name scenario, physics, rendering, timing, sizing, layout, and style values when they communicate policy or intent. Name these values using `UPPER_SNAKE_CASE` (for example, `SIMULATION_TIME_STEP`).
-- Keep default-scenario parameters as local `constexpr` values inside the scenario factory; do not give scenario-specific values static storage duration.
 - Keep standard structural literals such as `0` and `1` loop bounds when their meaning is intrinsic; do not name ordinary arithmetic zero or make straightforward code unreadable.
 - Define every color used by a C++ source file as a named `const QColor` palette value near the top of that source file, using `UPPER_SNAKE_CASE`. Reuse palette values rather than repeating RGB or RGBA literals.
 - If a color is used in a stylesheet, keep its named `QColor` value in the same source-file palette and construct the stylesheet from that palette value; do not duplicate color literals in stylesheet strings.

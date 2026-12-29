@@ -45,7 +45,6 @@ public:
     explicit Simulation(std::vector<MassPoint> points);
     Simulation(const Simulation& other);
     Simulation& operator=(const Simulation& other);
-    static Simulation defaultScenario();
 
     void step(double timeStep);
     void setChangeCallback(ChangeCallback callback);

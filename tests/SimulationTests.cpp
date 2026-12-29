@@ -58,39 +58,6 @@ void testMotionAndCoincidentPoints()
     }
 }
 
-void testDefaultScenario()
-{
-    Simulation simulation = Simulation::defaultScenario();
-    if (simulation.points().size() != 5)
-    {
-        throw std::runtime_error("The default scenario should contain two central and three lighter mass points.");
-    }
-
-    const auto& points = simulation.points();
-    if (points[0].mass != points[1].mass || points[0].mass <= points[2].mass ||
-        points[0].position.x != -points[1].position.x ||
-        points[0].velocity.y != -points[1].velocity.y)
-    {
-        throw std::runtime_error("The two central masses should form a symmetric binary pair.");
-    }
-
-    for (std::size_t index = 2; index < points.size(); ++index)
-    {
-        if (points[index].mass >= points[0].mass)
-        {
-            throw std::runtime_error("The three orbiting mass points should be lighter than the central pair.");
-        }
-    }
-
-    const Vector2 initialPosition = points[0].position;
-    simulation.step(0.2);
-    if (simulation.points()[0].position.x == initialPosition.x &&
-        simulation.points()[0].position.y == initialPosition.y)
-    {
-        throw std::runtime_error("The default scenario should advance when stepped.");
-    }
-}
-
 void testChangeCallbacksAreNotCopiedWithSimulationState()
 {
     Simulation source({{1.0, {0.0, 0.0}, {0.0, 0.0}}});
@@ -127,6 +94,7 @@ void testChangeCallbacksAreNotCopiedWithSimulationState()
             "Copy assignment should preserve its observer while replacing point state.");
     }
 }
+
 }
 
 int main()
@@ -135,7 +103,6 @@ int main()
     {
         testNewtonianForce();
         testMotionAndCoincidentPoints();
-        testDefaultScenario();
         testChangeCallbacksAreNotCopiedWithSimulationState();
     }
     catch (const std::exception& error)

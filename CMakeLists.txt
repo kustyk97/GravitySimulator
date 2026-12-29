@@ -12,6 +12,8 @@ find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
 add_library(gravity_simulation
     src/Simulation.cpp
     src/Simulation.h
+    src/SimulationSerializer.cpp
+    src/SimulationSerializer.h
 )
 target_include_directories(gravity_simulation PUBLIC src)
 target_link_libraries(gravity_simulation PUBLIC Qt6::Core)
@@ -47,6 +49,17 @@ if(BUILD_TESTING)
         target_compile_options(GravitySimulatorModelTests PRIVATE -Wall -Wextra -Wpedantic)
     endif()
     add_test(NAME GravitySimulatorModelTests COMMAND GravitySimulatorModelTests)
+
+    add_executable(GravitySimulatorSerializerTests
+        tests/SimulationSerializerTests.cpp
+    )
+    target_link_libraries(GravitySimulatorSerializerTests PRIVATE gravity_simulation)
+    if(MSVC)
+        target_compile_options(GravitySimulatorSerializerTests PRIVATE /W4 /permissive-)
+    else()
+        target_compile_options(GravitySimulatorSerializerTests PRIVATE -Wall -Wextra -Wpedantic)
+    endif()
+    add_test(NAME GravitySimulatorSerializerTests COMMAND GravitySimulatorSerializerTests)
 
     add_executable(GravitySimulatorWidgetTests
         tests/SimulationWidgetTests.cpp

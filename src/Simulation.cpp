@@ -130,37 +130,6 @@ void Simulation::notifyChange(SimulationChangeType changeType, std::size_t index
     }
 }
 
-Simulation Simulation::defaultScenario()
-{
-    constexpr double CENTRAL_MASS = 80000.0;
-    constexpr double BINARY_RADIUS = 30.0;
-    constexpr double TOTAL_CENTRAL_MASS = 2.0 * CENTRAL_MASS;
-    constexpr double BINARY_ORBIT_DENOMINATOR_FACTOR = 4.0;
-    constexpr double INNER_ORBIT_RADIUS = 130.0;
-    constexpr double MIDDLE_ORBIT_MASS = 20.0;
-    constexpr double MIDDLE_ORBIT_RADIUS = 225.0;
-    constexpr double OUTER_ORBIT_MASS = 18.0;
-    constexpr double OUTER_ORBIT_RADIUS = 320.0;
-    const double binarySpeed = std::sqrt(
-        GRAVITATIONAL_CONSTANT * CENTRAL_MASS /
-        (BINARY_ORBIT_DENOMINATOR_FACTOR * BINARY_RADIUS));
-    const auto orbitalSpeed = [](double radius) {
-        return std::sqrt(GRAVITATIONAL_CONSTANT * TOTAL_CENTRAL_MASS / radius);
-    };
-
-    return Simulation({
-        {CENTRAL_MASS, {-BINARY_RADIUS, 0.0}, {0.0, -binarySpeed}},
-        {CENTRAL_MASS, {BINARY_RADIUS, 0.0},
-         {0.0, binarySpeed}},
-        {2000, {INNER_ORBIT_RADIUS, 0.0},
-         {0.0, orbitalSpeed(INNER_ORBIT_RADIUS)}},
-        {MIDDLE_ORBIT_MASS, {-MIDDLE_ORBIT_RADIUS, 0.0},
-         {0.0, -orbitalSpeed(MIDDLE_ORBIT_RADIUS)}},
-        {OUTER_ORBIT_MASS, {0.0, -OUTER_ORBIT_RADIUS},
-         {orbitalSpeed(OUTER_ORBIT_RADIUS), 0.0}},
-    });
-}
-
 void Simulation::step(double timeStep)
 {
     if (!std::isfinite(timeStep) || timeStep <= 0.0)

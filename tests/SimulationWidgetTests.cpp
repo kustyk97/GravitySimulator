@@ -56,6 +56,7 @@ void testStartupAndControls()
     require(loadButton->text() == "Load simulation", "The load control should have its semantic label.");
     require(saveButton->text() == "Save simulation", "The save control should have its semantic label.");
     require(!timer->isActive(), "The simulation should launch paused.");
+    require(simulation->points().empty(), "The initial simulation should not load a default scenario.");
 
     window.show();
     QApplication::processEvents();
@@ -376,7 +377,7 @@ void testCustomSimulationDataPanel()
     require(table->rowCount() == 0 && clearCount == 2,
             "Clear all should remove every row even when the table is scrolled.");
     require(simulation->points().size() == originalPoints.size(),
-            "Clear all should remove every UI-managed point but preserve the original scenario.");
+            "Clear all should remove every UI-managed point but preserve the original simulation points.");
     for (std::size_t index = 0; index < originalPoints.size(); ++index)
     {
         require(simulation->points()[index].mass == originalPoints[index].mass &&
@@ -423,6 +424,7 @@ QImage renderWidget(SimulationWidget& widget)
 void testRandomPointColorsRemainStableAcrossFrames()
 {
     SimulationWidget firstWidget;
+    firstWidget.addPoint({1.0, {0.0, 0.0}, {0.0, 0.0}});
     firstWidget.resize(900, 700);
     const QImage firstFrame = renderWidget(firstWidget);
     const QImage repeatedFrame = renderWidget(firstWidget);
@@ -430,6 +432,7 @@ void testRandomPointColorsRemainStableAcrossFrames()
             "A mass point's randomly assigned color should remain stable across repaints.");
 
     SimulationWidget secondWidget;
+    secondWidget.addPoint({1.0, {0.0, 0.0}, {0.0, 0.0}});
     secondWidget.resize(900, 700);
     require(firstFrame != renderWidget(secondWidget),
             "Newly initialized widgets should receive independently randomized point colors.");
