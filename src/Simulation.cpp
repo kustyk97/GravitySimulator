@@ -4,6 +4,19 @@
 #include <stdexcept>
 #include <utility>
 
+namespace
+{
+void validateMassPoint(const MassPoint& point)
+{
+    if (!std::isfinite(point.mass) || point.mass <= 0.0 ||
+        !point.position.isFinite() || !point.velocity.isFinite())
+    {
+        throw std::invalid_argument(
+            "Mass points must have a positive finite mass and finite state.");
+    }
+}
+}
+
 Vector2 Vector2::operator+(const Vector2& other) const
 {
     return {x + other.x, y + other.y};
@@ -42,17 +55,79 @@ Simulation::Simulation(std::vector<MassPoint> points)
     setPoints(points_);
 }
 
+Simulation::Simulation(const Simulation& other)
+    : points_(other.points_)
+{
+}
+
+Simulation& Simulation::operator=(const Simulation& other)
+{
+    if (this != &other)
+    {
+        setPoints(other.points_);
+    }
+    return *this;
+}
+
 void Simulation::setPoints(std::vector<MassPoint> points)
 {
     for (const MassPoint& point : points)
     {
-        if (!std::isfinite(point.mass) || point.mass <= 0.0 ||
-            !point.position.isFinite() || !point.velocity.isFinite())
-        {
-            throw std::invalid_argument("Mass points must have a positive finite mass and finite state.");
-        }
+        validateMassPoint(point);
     }
     points_ = std::move(points);
+    notifyChange(SimulationChangeType::PointsReplaced);
+}
+
+void Simulation::setChangeCallback(ChangeCallback callback)
+{
+    changeCallback_ = std::move(callback);
+}
+
+void Simulation::addPoint(const MassPoint& point)
+{
+    validateMassPoint(point);
+    points_.push_back(point);
+    notifyChange(SimulationChangeType::PointAdded, points_.size() - 1);
+}
+
+void Simulation::setPoint(std::size_t index, const MassPoint& point)
+{
+    if (index >= points_.size())
+    {
+        throw std::out_of_range("The mass-point index is outside the simulation.");
+    }
+    validateMassPoint(point);
+    points_[index] = point;
+    notifyChange(SimulationChangeType::PointUpdated, index);
+}
+
+void Simulation::removePoint(std::size_t index)
+{
+    if (index >= points_.size())
+    {
+        throw std::out_of_range("The mass-point index is outside the simulation.");
+    }
+    points_.erase(points_.begin() + static_cast<std::ptrdiff_t>(index));
+    notifyChange(SimulationChangeType::PointRemoved, index);
+}
+
+void Simulation::clearPoints()
+{
+    if (points_.empty())
+    {
+        return;
+    }
+    points_.clear();
+    notifyChange(SimulationChangeType::PointsCleared);
+}
+
+void Simulation::notifyChange(SimulationChangeType changeType, std::size_t index)
+{
+    if (changeCallback_)
+    {
+        changeCallback_(changeType, index);
+    }
 }
 
 Simulation Simulation::defaultScenario()

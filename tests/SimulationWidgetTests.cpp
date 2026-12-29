@@ -210,6 +210,14 @@ void testCustomSimulationDataPanel()
     addButton->click();
     QApplication::processEvents();
     require(table->rowCount() == 1, "Add new should create one table row.");
+    require(simulation->points().size() == originalPoints.size() + 1 &&
+                simulation->points().back().name == "Object 1" &&
+                simulation->points().back().mass == 1.0 &&
+                simulation->points().back().position.x == 0.0 &&
+                simulation->points().back().position.y == 0.0 &&
+                simulation->points().back().velocity.x == 0.0 &&
+                simulation->points().back().velocity.y == 0.0,
+            "Adding a row should append its initial values to the active simulation.");
     require(addedId == 1 && addedName == "Object 1" && addedMass == "1" &&
             addedPosition == "(0, 0)" && addedVelocity == "(0, 0)",
             "Adding a row should emit its stable ID and initial field values.");
@@ -285,23 +293,60 @@ void testCustomSimulationDataPanel()
                 "(12.12345678901234567890, -3)" &&
                 formattedSignalValue == positionInput->formattedValue(),
             "The vector value API and change signal should use the formatted coordinate string.");
+    const MassPoint& editedPoint = simulation->points().back();
+    require(editedPoint.name == "Planet" && editedPoint.mass == 25.0 &&
+                editedPoint.position.x == QString("12.12345678901234567890").toDouble() &&
+                editedPoint.position.y == -3.0 && editedPoint.velocity.x == 4.0 &&
+                editedPoint.velocity.y == 5.0,
+            "Valid row edits should update the corresponding active simulation point.");
+
+    const MassPoint validPoint = editedPoint;
+    massEdit->setText("-1");
+    positionX->setText("-");
+    QApplication::processEvents();
+    require(simulation->points().back().name == validPoint.name &&
+                simulation->points().back().mass == validPoint.mass &&
+                simulation->points().back().position.x == validPoint.position.x &&
+                simulation->points().back().position.y == validPoint.position.y &&
+                simulation->points().back().velocity.x == validPoint.velocity.x &&
+                simulation->points().back().velocity.y == validPoint.velocity.y,
+            "Invalid mass and incomplete vector edits must leave the model point unchanged.");
+    massEdit->setText("25");
+    positionX->setText("12.12345678901234567890");
+    QApplication::processEvents();
+    require(simulation->points().back().mass == 25.0 &&
+                simulation->points().back().position.x == validPoint.position.x,
+            "Restoring valid text should synchronize the row without corrupting its mapping.");
 
     addButton->click();
     QApplication::processEvents();
     require(table->rowCount() == 2 &&
-            qobject_cast<QLineEdit*>(table->cellWidget(1, 0))->objectName() == "objectName2",
+            qobject_cast<QLineEdit*>(table->cellWidget(1, 0))->objectName() == "objectName2" &&
+            simulation->points().size() == originalPoints.size() + 2,
             "The next row should receive a new stable ID without displaying an ID column.");
 
     removeButton->click();
     QApplication::processEvents();
-    require(table->rowCount() == 1 && removedId == 1,
+    require(table->rowCount() == 1 && removedId == 1 &&
+                simulation->points().size() == originalPoints.size() + 1,
             "A lowercase x button should remove only its row and emit its ID.");
     auto* secondRemoveButton = qobject_cast<QPushButton*>(table->cellWidget(0, 4));
     require(secondRemoveButton != nullptr && secondRemoveButton->objectName() == "removeObject2",
             "Removing a preceding row should not change the remaining row's stable ID.");
+    auto* remainingNameEdit = qobject_cast<QLineEdit*>(table->cellWidget(0, 0));
+    auto* remainingMassEdit = qobject_cast<QLineEdit*>(table->cellWidget(0, 1));
+    require(remainingNameEdit != nullptr && remainingMassEdit != nullptr,
+            "The remaining row should retain editable cells after a preceding row is removed.");
+    remainingNameEdit->setText("Remaining row");
+    remainingMassEdit->setText("7");
+    QApplication::processEvents();
+    require(simulation->points().back().name == "Remaining row" &&
+                simulation->points().back().mass == 7.0,
+            "Editing after arbitrary row removal should update the correct stable-ID model point.");
     secondRemoveButton->click();
     QApplication::processEvents();
-    require(table->rowCount() == 0 && removedId == 2,
+    require(table->rowCount() == 0 && removedId == 2 &&
+                simulation->points().size() == originalPoints.size(),
             "The remaining row should still emit its own ID when removed.");
 
     removeAllButton->click();
@@ -314,6 +359,8 @@ void testCustomSimulationDataPanel()
     require(qobject_cast<QLineEdit*>(table->cellWidget(0, 0))->objectName() == "objectName3" &&
             table->item(0, 0)->data(Qt::UserRole).toInt() == 3,
             "IDs should remain stable and not be reused after removal or clearing.");
+    require(simulation->points().size() == originalPoints.size() + 1,
+            "A new row after removal should append one point to the active simulation.");
 
     for (int row = 0; row < ADDITIONAL_ROWS_FOR_SCROLL_TEST; ++row)
     {
@@ -324,25 +371,22 @@ void testCustomSimulationDataPanel()
             table->verticalScrollBar()->isVisible(),
             "The table should use vertical scrolling when many rows are present.");
 
-    require(simulation->points().size() == originalPoints.size(),
-            "Table CRUD must not change the active point count.");
-    for (std::size_t index = 0; index < originalPoints.size(); ++index)
-    {
-        require(simulation->points()[index].mass == originalPoints[index].mass &&
-                simulation->points()[index].position.x == originalPoints[index].position.x &&
-                simulation->points()[index].position.y == originalPoints[index].position.y &&
-                simulation->points()[index].velocity.x == originalPoints[index].velocity.x &&
-                simulation->points()[index].velocity.y == originalPoints[index].velocity.y &&
-                simulation->points()[index].name == originalPoints[index].name,
-                "The temporary add and clear controls must not mutate active point data.");
-    }
-
     removeAllButton->click();
     QApplication::processEvents();
     require(table->rowCount() == 0 && clearCount == 2,
             "Clear all should remove every row even when the table is scrolled.");
     require(simulation->points().size() == originalPoints.size(),
-            "Adding, editing, removing, and clearing rows must preserve the simulation points.");
+            "Clear all should remove every UI-managed point but preserve the original scenario.");
+    for (std::size_t index = 0; index < originalPoints.size(); ++index)
+    {
+        require(simulation->points()[index].mass == originalPoints[index].mass &&
+                    simulation->points()[index].position.x == originalPoints[index].position.x &&
+                    simulation->points()[index].position.y == originalPoints[index].position.y &&
+                    simulation->points()[index].velocity.x == originalPoints[index].velocity.x &&
+                    simulation->points()[index].velocity.y == originalPoints[index].velocity.y &&
+                    simulation->points()[index].name == originalPoints[index].name,
+                "Clearing UI rows must preserve every original simulation point.");
+    }
 
     dataButton->click();
     require(!panel->isVisible(), "Clicking Simulation data again should hide the panel.");

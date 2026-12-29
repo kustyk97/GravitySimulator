@@ -53,7 +53,7 @@ MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent),
       simulationWidget_(new SimulationWidget(this)),
       menu_(new QWidget(this)),
-      dataPanel_(new SimulationDataPanel(this))
+      dataPanel_(new SimulationDataPanel(simulationWidget_->simulation(), this))
 {
     setWindowTitle(WINDOW_TITLE);
     setMinimumSize(MINIMUM_WINDOW_WIDTH, MINIMUM_WINDOW_HEIGHT);

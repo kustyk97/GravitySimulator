@@ -15,6 +15,7 @@ public:
     explicit SimulationWidget(QWidget* parent = nullptr);
     void startSimulation();
     void toggleSimulation();
+    Simulation& simulation();
     const std::vector<MassPoint>& points() const;
     void setPoints(std::vector<MassPoint> points);
     void setPoint(std::size_t index, const MassPoint& point);
@@ -28,6 +29,8 @@ protected:
     void keyPressEvent(QKeyEvent* event) override;
 
 private:
+    void handleSimulationChange(SimulationChangeType changeType, std::size_t index);
+
     Simulation simulation_;
     std::vector<QColor> pointColors_;
     QTimer* timer_;

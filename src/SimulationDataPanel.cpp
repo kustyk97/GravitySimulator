@@ -9,9 +9,15 @@
 #include <QLineEdit>
 #include <QPushButton>
 #include <QSizePolicy>
+#include <QStringList>
 #include <QTableWidget>
 #include <QTableWidgetItem>
 #include <QVBoxLayout>
+
+#include <algorithm>
+#include <cmath>
+#include <functional>
+#include <vector>
 
 namespace
 {
@@ -33,6 +39,64 @@ const QColor DATA_TEXT_COLOR(242, 245, 250);
 const QColor DATA_BUTTON_BACKGROUND_COLOR(28, 42, 64);
 const QColor DATA_BUTTON_BORDER_COLOR(67, 85, 116);
 const QColor DATA_BUTTON_HOVER_COLOR(42, 61, 89);
+
+bool parseFiniteDouble(const QString& text, double* value)
+{
+    bool converted = false;
+    const double parsed = text.trimmed().toDouble(&converted);
+    if (!converted || !std::isfinite(parsed))
+    {
+        return false;
+    }
+
+    *value = parsed;
+    return true;
+}
+
+bool parseVector(const QString& text, Vector2* vector)
+{
+    const QString formatted = text.trimmed();
+    if (formatted.size() < 5 || formatted.front() != QLatin1Char('(') ||
+        formatted.back() != QLatin1Char(')'))
+    {
+        return false;
+    }
+
+    const QStringList components =
+        formatted.mid(1, formatted.size() - 2).split(QLatin1Char(','),
+                                                     Qt::KeepEmptyParts);
+    if (components.size() != 2)
+    {
+        return false;
+    }
+
+    Vector2 parsed;
+    if (!parseFiniteDouble(components[0], &parsed.x) ||
+        !parseFiniteDouble(components[1], &parsed.y))
+    {
+        return false;
+    }
+
+    *vector = parsed;
+    return true;
+}
+
+bool parseMassPoint(const QString& name, const QString& massText,
+                    const QString& positionText, const QString& velocityText,
+                    MassPoint* point)
+{
+    MassPoint parsed{};
+    if (!parseFiniteDouble(massText, &parsed.mass) || parsed.mass <= 0.0 ||
+        !parseVector(positionText, &parsed.position) ||
+        !parseVector(velocityText, &parsed.velocity))
+    {
+        return false;
+    }
+
+    parsed.name = name;
+    *point = parsed;
+    return true;
+}
 
 QString buildDataStyleSheet()
 {
@@ -57,8 +121,9 @@ QString buildDataStyleSheet()
 }
 }
 
-SimulationDataPanel::SimulationDataPanel(QWidget* parent)
+SimulationDataPanel::SimulationDataPanel(Simulation& simulation, QWidget* parent)
     : QWidget(parent),
+      simulation_(simulation),
       table_(nullptr),
       nextId_(1)
 {
@@ -117,6 +182,14 @@ SimulationDataPanel::SimulationDataPanel(QWidget* parent)
 
     connect(addButton, &QPushButton::clicked, this, &SimulationDataPanel::addRow);
     connect(removeAllButton, &QPushButton::clicked, this, &SimulationDataPanel::clearRows);
+    connect(this, &SimulationDataPanel::rowAdded,
+            this, &SimulationDataPanel::synchronizeAddedRow);
+    connect(this, &SimulationDataPanel::rowEdited,
+            this, &SimulationDataPanel::synchronizeEditedRow);
+    connect(this, &SimulationDataPanel::rowRemoved,
+            this, &SimulationDataPanel::synchronizeRemovedRow);
+    connect(this, &SimulationDataPanel::allRowsCleared,
+            this, &SimulationDataPanel::synchronizeClearedRows);
 }
 
 QTableWidget* SimulationDataPanel::tableWidget() const
@@ -202,4 +275,87 @@ void SimulationDataPanel::removeRow(int row)
     const int id = rowMetadata->data(DATA_ROW_ID_ROLE).toInt();
     table_->removeRow(row);
     emit rowRemoved(id);
+}
+
+void SimulationDataPanel::synchronizeAddedRow(
+    int id, const QString& name, const QString& mass,
+    const QString& position, const QString& velocity)
+{
+    if (simulationIndices_.find(id) != simulationIndices_.end())
+    {
+        return;
+    }
+
+    MassPoint point{};
+    if (!parseMassPoint(name, mass, position, velocity, &point))
+    {
+        return;
+    }
+
+    simulation_.addPoint(point);
+    simulationIndices_[id] = simulation_.points().size() - 1;
+}
+
+void SimulationDataPanel::synchronizeEditedRow(
+    int id, const QString& name, const QString& mass,
+    const QString& position, const QString& velocity)
+{
+    MassPoint point{};
+    if (!parseMassPoint(name, mass, position, velocity, &point))
+    {
+        return;
+    }
+
+    const auto index = simulationIndices_.find(id);
+    if (index == simulationIndices_.end() ||
+        index->second >= simulation_.points().size())
+    {
+        return;
+    }
+
+    simulation_.setPoint(index->second, point);
+}
+
+void SimulationDataPanel::synchronizeRemovedRow(int id)
+{
+    const auto index = simulationIndices_.find(id);
+    if (index == simulationIndices_.end())
+    {
+        return;
+    }
+
+    const std::size_t removedIndex = index->second;
+    if (removedIndex < simulation_.points().size())
+    {
+        simulation_.removePoint(removedIndex);
+    }
+    simulationIndices_.erase(index);
+
+    for (auto& entry : simulationIndices_)
+    {
+        if (entry.second > removedIndex)
+        {
+            --entry.second;
+        }
+    }
+}
+
+void SimulationDataPanel::synchronizeClearedRows()
+{
+    std::vector<std::size_t> indices;
+    indices.reserve(simulationIndices_.size());
+    for (const auto& entry : simulationIndices_)
+    {
+        indices.push_back(entry.second);
+    }
+    std::sort(indices.begin(), indices.end(), std::greater<std::size_t>());
+
+    for (const std::size_t index : indices)
+    {
+        if (index < simulation_.points().size())
+        {
+            simulation_.removePoint(index);
+        }
+    }
+    simulationIndices_.clear();
 }

@@ -90,6 +90,43 @@ void testDefaultScenario()
         throw std::runtime_error("The default scenario should advance when stepped.");
     }
 }
+
+void testChangeCallbacksAreNotCopiedWithSimulationState()
+{
+    Simulation source({{1.0, {0.0, 0.0}, {0.0, 0.0}}});
+    int sourceChangeCount = 0;
+    source.setChangeCallback(
+        [&sourceChangeCount](SimulationChangeType, std::size_t) {
+            ++sourceChangeCount;
+        });
+
+    Simulation copy(source);
+    copy.addPoint({2.0, {1.0, 0.0}, {0.0, 0.0}});
+    if (sourceChangeCount != 0)
+    {
+        throw std::runtime_error("Copying a simulation must not copy its observer callback.");
+    }
+
+    source.addPoint({2.0, {1.0, 0.0}, {0.0, 0.0}});
+    if (sourceChangeCount != 1)
+    {
+        throw std::runtime_error("The original simulation should retain its observer callback.");
+    }
+
+    Simulation assigned({{3.0, {0.0, 0.0}, {0.0, 0.0}}});
+    int assignedChangeCount = 0;
+    assigned.setChangeCallback(
+        [&assignedChangeCount](SimulationChangeType, std::size_t) {
+            ++assignedChangeCount;
+        });
+    assigned = source;
+    if (assignedChangeCount != 1 ||
+        assigned.points().size() != source.points().size())
+    {
+        throw std::runtime_error(
+            "Copy assignment should preserve its observer while replacing point state.");
+    }
+}
 }
 
 int main()
@@ -99,6 +136,7 @@ int main()
         testNewtonianForce();
         testMotionAndCoincidentPoints();
         testDefaultScenario();
+        testChangeCallbacksAreNotCopiedWithSimulationState();
     }
     catch (const std::exception& error)
     {

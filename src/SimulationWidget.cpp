@@ -52,9 +52,17 @@ std::vector<QColor> createPointColors(std::size_t pointCount)
     {
         const int hue = QRandomGenerator::global()->bounded(
             MINIMUM_RANDOM_POINT_HUE, MAXIMUM_RANDOM_POINT_HUE + 1);
-        colors.push_back(QColor::fromHsv(hue, RANDOM_POINT_SATURATION, RANDOM_POINT_VALUE));
+        colors.push_back(QColor::fromHsv(hue, RANDOM_POINT_SATURATION,
+                                         RANDOM_POINT_VALUE));
     }
     return colors;
+}
+
+QColor createPointColor()
+{
+    const int hue = QRandomGenerator::global()->bounded(
+        MINIMUM_RANDOM_POINT_HUE, MAXIMUM_RANDOM_POINT_HUE + 1);
+    return QColor::fromHsv(hue, RANDOM_POINT_SATURATION, RANDOM_POINT_VALUE);
 }
 }
 
@@ -72,6 +80,16 @@ SimulationWidget::SimulationWidget(QWidget* parent)
         simulation_.step(SIMULATION_TIME_STEP);
         update();
     });
+
+    simulation_.setChangeCallback(
+        [this](SimulationChangeType changeType, std::size_t index) {
+            handleSimulationChange(changeType, index);
+        });
+}
+
+Simulation& SimulationWidget::simulation()
+{
+    return simulation_;
 }
 
 const std::vector<MassPoint>& SimulationWidget::points() const
@@ -82,51 +100,71 @@ const std::vector<MassPoint>& SimulationWidget::points() const
 void SimulationWidget::setPoints(std::vector<MassPoint> points)
 {
     simulation_.setPoints(std::move(points));
-    pointColors_ = createPointColors(simulation_.points().size());
-    update();
 }
 
 void SimulationWidget::setPoint(std::size_t index, const MassPoint& point)
 {
-    std::vector<MassPoint> points = simulation_.points();
-    if (index >= points.size())
+    if (index >= simulation_.points().size())
     {
         return;
     }
-    points[index] = point;
-    simulation_.setPoints(std::move(points));
-    update();
+    simulation_.setPoint(index, point);
 }
 
 void SimulationWidget::addPoint(const MassPoint& point)
 {
-    std::vector<MassPoint> points = simulation_.points();
-    points.push_back(point);
-    simulation_.setPoints(std::move(points));
-    pointColors_.push_back(QColor::fromHsv(
-        QRandomGenerator::global()->bounded(MINIMUM_RANDOM_POINT_HUE, MAXIMUM_RANDOM_POINT_HUE + 1),
-        RANDOM_POINT_SATURATION,
-        RANDOM_POINT_VALUE));
-    update();
+    simulation_.addPoint(point);
 }
 
 void SimulationWidget::removePoint(std::size_t index)
 {
-    std::vector<MassPoint> points = simulation_.points();
-    if (index >= points.size())
+    if (index >= simulation_.points().size())
     {
         return;
     }
-    points.erase(points.begin() + static_cast<std::ptrdiff_t>(index));
-    simulation_.setPoints(std::move(points));
-    pointColors_.erase(pointColors_.begin() + static_cast<std::ptrdiff_t>(index));
-    update();
+    simulation_.removePoint(index);
 }
 
 void SimulationWidget::clearPoints()
 {
-    simulation_.setPoints({});
-    pointColors_.clear();
+    simulation_.clearPoints();
+}
+
+void SimulationWidget::handleSimulationChange(SimulationChangeType changeType,
+                                              std::size_t index)
+{
+    switch (changeType)
+    {
+    case SimulationChangeType::PointsReplaced:
+        pointColors_ = createPointColors(simulation_.points().size());
+        break;
+    case SimulationChangeType::PointAdded:
+        if (index == pointColors_.size())
+        {
+            pointColors_.push_back(createPointColor());
+        }
+        else
+        {
+            pointColors_ = createPointColors(simulation_.points().size());
+        }
+        break;
+    case SimulationChangeType::PointUpdated:
+        break;
+    case SimulationChangeType::PointRemoved:
+        if (index < pointColors_.size())
+        {
+            pointColors_.erase(
+                pointColors_.begin() + static_cast<std::ptrdiff_t>(index));
+        }
+        else
+        {
+            pointColors_ = createPointColors(simulation_.points().size());
+        }
+        break;
+    case SimulationChangeType::PointsCleared:
+        pointColors_.clear();
+        break;
+    }
     update();
 }
 
