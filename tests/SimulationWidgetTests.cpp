@@ -1,18 +1,30 @@
 #include "MainWindow.h"
+#include "SimulationDataPanel.h"
 #include "SimulationWidget.h"
+#include "VectorInputWidget.h"
 
 #include <QApplication>
 #include <QImage>
 #include <QKeyEvent>
+#include <QLabel>
+#include <QLineEdit>
 #include <QPushButton>
+#include <QScrollBar>
+#include <QTableWidget>
 #include <QTimer>
 
 #include <iostream>
+#include <cmath>
 #include <limits>
 #include <stdexcept>
 
 namespace
 {
+constexpr int EXPECTED_DATA_TABLE_WIDTH = 560;
+constexpr int EXPECTED_DATA_PANEL_LEFT_PADDING = 12;
+constexpr int EXPECTED_DATA_PANEL_TOTAL_HORIZONTAL_PADDING = 24;
+constexpr int ADDITIONAL_ROWS_FOR_SCROLL_TEST = 30;
+
 void require(bool condition, const char* message)
 {
     if (!condition)
@@ -104,6 +116,238 @@ void testEscapeClosesMenu()
     require(!window.isVisible(), "Escape should close the application while the main menu is visible.");
 }
 
+void testCustomSimulationDataPanel()
+{
+    MainWindow window;
+    window.show();
+    QApplication::processEvents();
+
+    QPushButton* dataButton = window.findChild<QPushButton*>("simulationDataButton");
+    QWidget* panel = window.simulationDataPanel();
+    QPushButton* addButton = window.findChild<QPushButton*>("addObjectButton");
+    QPushButton* removeAllButton = window.findChild<QPushButton*>("removeAllObjectsButton");
+    require(dataButton != nullptr && panel != nullptr, "The simulation data panel should be available.");
+    require(addButton != nullptr && removeAllButton != nullptr,
+            "The temporary simulation data footer controls should be available.");
+    require(addButton->text() == "add new", "The add footer button should use the exact label.");
+    require(removeAllButton->text() == "clear all", "The clear footer button should use the exact label.");
+    QLabel* title = window.findChild<QLabel*>("simulationDataTitle");
+    QWidget* footer = window.findChild<QWidget*>("simulationDataFooter");
+    QTableWidget* table = window.findChild<QTableWidget*>("simulationDataTable");
+    require(title != nullptr && title->text() == "Simulation data",
+            "The panel should show the exact Simulation data title.");
+    require(table != nullptr, "The panel should contain a table.");
+    require(footer != nullptr, "The panel should contain a bottom footer.");
+    require(table->columnCount() == 5, "The table should contain five columns.");
+    require(table->horizontalHeaderItem(0)->text() == "Name" &&
+            table->horizontalHeaderItem(1)->text() == "Mass" &&
+            table->horizontalHeaderItem(2)->text() == "Position (x,y)" &&
+            table->horizontalHeaderItem(3)->text() == "Velocity (x,y)" &&
+            table->horizontalHeaderItem(4)->text().isEmpty(),
+            "The table headers should identify vector components and leave the action column unnamed.");
+    require(!panel->isVisible(), "The simulation data panel should start hidden.");
+
+    SimulationWidget* simulation = window.simulationWidget();
+    const std::vector<MassPoint> originalPoints = simulation->points();
+
+    dataButton->click();
+    QApplication::processEvents();
+    require(panel->isVisible(), "Clicking Simulation data should show the right-side panel.");
+    QWidget* menu = window.mainMenu();
+    require(panel->geometry().x() == menu->geometry().width() &&
+            panel->geometry().width() == window.width() - menu->geometry().width() &&
+            panel->geometry().height() == window.height(),
+            "The panel should fill exactly the free width and full height to the right of the menu.");
+    require(table->width() == EXPECTED_DATA_TABLE_WIDTH &&
+            table->geometry().x() >= EXPECTED_DATA_PANEL_LEFT_PADDING &&
+            table->width() < panel->width() - EXPECTED_DATA_PANEL_TOTAL_HORIZONTAL_PADDING,
+            "The table should have a compact fixed width and visible left padding.");
+    require(title->geometry().top() >= 0 &&
+            table->geometry().top() >= title->geometry().bottom() &&
+            footer->geometry().bottom() <= panel->geometry().bottom() &&
+            footer->geometry().top() >= table->geometry().bottom(),
+            "The title, table, and footer should occupy the top, center, and bottom.");
+
+    int addedId = 0;
+    QString addedName;
+    QString addedMass;
+    QString addedPosition;
+    QString addedVelocity;
+    int editedId = 0;
+    QString editedName;
+    QString editedMass;
+    QString editedPosition;
+    QString editedVelocity;
+    int removedId = 0;
+    int clearCount = 0;
+    auto* dataPanel = qobject_cast<SimulationDataPanel*>(panel);
+    require(dataPanel != nullptr, "The simulation data panel should have its signal API.");
+    QObject::connect(dataPanel, &SimulationDataPanel::rowAdded,
+                     [&addedId, &addedName, &addedMass, &addedPosition, &addedVelocity]
+                     (int id, const QString& name, const QString& mass,
+                      const QString& position, const QString& velocity) {
+        addedId = id;
+        addedName = name;
+        addedMass = mass;
+        addedPosition = position;
+        addedVelocity = velocity;
+    });
+    QObject::connect(dataPanel, &SimulationDataPanel::rowEdited,
+                     [&editedId, &editedName, &editedMass, &editedPosition, &editedVelocity]
+                     (int id, const QString& name, const QString& mass,
+                      const QString& position, const QString& velocity) {
+        editedId = id;
+        editedName = name;
+        editedMass = mass;
+        editedPosition = position;
+        editedVelocity = velocity;
+    });
+    QObject::connect(dataPanel, &SimulationDataPanel::rowRemoved,
+                     [&removedId](int id) { removedId = id; });
+    QObject::connect(dataPanel, &SimulationDataPanel::allRowsCleared,
+                     [&clearCount]() { ++clearCount; });
+
+    addButton->click();
+    QApplication::processEvents();
+    require(table->rowCount() == 1, "Add new should create one table row.");
+    require(addedId == 1 && addedName == "Object 1" && addedMass == "1" &&
+            addedPosition == "(0, 0)" && addedVelocity == "(0, 0)",
+            "Adding a row should emit its stable ID and initial field values.");
+    auto* nameEdit = qobject_cast<QLineEdit*>(table->cellWidget(0, 0));
+    auto* massEdit = qobject_cast<QLineEdit*>(table->cellWidget(0, 1));
+    auto* positionInput = qobject_cast<VectorInputWidget*>(table->cellWidget(0, 2));
+    auto* velocityInput = qobject_cast<VectorInputWidget*>(table->cellWidget(0, 3));
+    auto* removeButton = qobject_cast<QPushButton*>(table->cellWidget(0, 4));
+    require(nameEdit != nullptr && massEdit != nullptr &&
+            positionInput != nullptr && velocityInput != nullptr,
+            "Name and Mass should use line edits and vectors should use reusable vector-input widgets.");
+    QLineEdit* positionX = positionInput->xLineEdit();
+    QLineEdit* positionY = positionInput->yLineEdit();
+    QLineEdit* velocityX = velocityInput->xLineEdit();
+    QLineEdit* velocityY = velocityInput->yLineEdit();
+    require(positionX != nullptr && positionY != nullptr &&
+                velocityX != nullptr && velocityY != nullptr &&
+                positionX->validator() != nullptr && positionY->validator() != nullptr &&
+                velocityX->validator() != nullptr && velocityY->validator() != nullptr,
+            "Each X and Y component should have a numeric validator.");
+    require(nameEdit->objectName() == "objectName1" &&
+            massEdit->objectName() == "objectMass1" && massEdit->text() == "1" &&
+            positionInput->formattedValue() == "(0, 0)" &&
+            velocityInput->formattedValue() == "(0, 0)" &&
+            table->item(0, 0)->data(Qt::UserRole).toInt() == 1,
+            "The row should keep its stable ID internally and show formatted coordinate fields.");
+    const QList<QLabel*> vectorLabels = positionInput->findChildren<QLabel*>();
+    require(vectorLabels.size() == 3 && vectorLabels[0]->text() == "(" &&
+                vectorLabels[1]->text() == ", " && vectorLabels[2]->text() == ")",
+            "Vector punctuation should be displayed by fixed, non-editable labels.");
+    QString formattedSignalValue;
+    QObject::connect(positionInput, &VectorInputWidget::formattedValueChanged,
+                     [&formattedSignalValue](const QString& value) {
+        formattedSignalValue = value;
+    });
+    require(removeButton != nullptr && removeButton->text() == "x",
+            "The action cell should contain a lowercase x button.");
+
+    const QString longCoordinate =
+        "123456789012345678901234567890.123456789012345678901234567890";
+    positionX->clear();
+    QKeyEvent insertLongCoordinate(QEvent::KeyPress, Qt::Key_unknown,
+                                   Qt::NoModifier, longCoordinate);
+    QApplication::sendEvent(positionX, &insertLongCoordinate);
+    const QString numericText = positionX->text();
+    QKeyEvent insertNonNumeric(QEvent::KeyPress, Qt::Key_A, Qt::NoModifier, "a");
+    QApplication::sendEvent(positionX, &insertNonNumeric);
+    require(numericText == longCoordinate && positionX->text() == numericText,
+            "The component validator should accept long numeric values and reject letters.");
+    QKeyEvent insertNonNumericY(QEvent::KeyPress, Qt::Key_A, Qt::NoModifier, "a");
+    QApplication::sendEvent(positionY, &insertNonNumericY);
+    require(positionY->text() == "0",
+            "The Y component validator should reject nonnumeric characters.");
+    positionX->clear();
+    QKeyEvent insertIntermediateSign(QEvent::KeyPress, Qt::Key_Minus,
+                                     Qt::NoModifier, "-");
+    QApplication::sendEvent(positionX, &insertIntermediateSign);
+    require(positionX->text() == "-",
+            "A signed numeric value should be editable through an intermediate sign-only state.");
+
+    nameEdit->setText("Planet");
+    massEdit->setText("25");
+    positionX->setText("12.12345678901234567890");
+    positionY->setText("-3");
+    velocityX->setText("4");
+    velocityY->setText("5");
+    QApplication::processEvents();
+    require(editedId == 1 && editedName == "Planet" && editedMass == "25" &&
+            editedPosition == "(12.12345678901234567890, -3)" &&
+            editedVelocity == "(4, 5)",
+            "Editing fields should emit the ID and current field values.");
+    require(positionInput->formattedValue() ==
+                "(12.12345678901234567890, -3)" &&
+                formattedSignalValue == positionInput->formattedValue(),
+            "The vector value API and change signal should use the formatted coordinate string.");
+
+    addButton->click();
+    QApplication::processEvents();
+    require(table->rowCount() == 2 &&
+            qobject_cast<QLineEdit*>(table->cellWidget(1, 0))->objectName() == "objectName2",
+            "The next row should receive a new stable ID without displaying an ID column.");
+
+    removeButton->click();
+    QApplication::processEvents();
+    require(table->rowCount() == 1 && removedId == 1,
+            "A lowercase x button should remove only its row and emit its ID.");
+    auto* secondRemoveButton = qobject_cast<QPushButton*>(table->cellWidget(0, 4));
+    require(secondRemoveButton != nullptr && secondRemoveButton->objectName() == "removeObject2",
+            "Removing a preceding row should not change the remaining row's stable ID.");
+    secondRemoveButton->click();
+    QApplication::processEvents();
+    require(table->rowCount() == 0 && removedId == 2,
+            "The remaining row should still emit its own ID when removed.");
+
+    removeAllButton->click();
+    QApplication::processEvents();
+    require(table->rowCount() == 0 && clearCount == 1,
+            "Clear all should remove every row and emit once.");
+
+    addButton->click();
+    QApplication::processEvents();
+    require(qobject_cast<QLineEdit*>(table->cellWidget(0, 0))->objectName() == "objectName3" &&
+            table->item(0, 0)->data(Qt::UserRole).toInt() == 3,
+            "IDs should remain stable and not be reused after removal or clearing.");
+
+    for (int row = 0; row < ADDITIONAL_ROWS_FOR_SCROLL_TEST; ++row)
+    {
+        addButton->click();
+    }
+    QApplication::processEvents();
+    require(table->rowCount() == ADDITIONAL_ROWS_FOR_SCROLL_TEST + 1 &&
+            table->verticalScrollBar()->isVisible(),
+            "The table should use vertical scrolling when many rows are present.");
+
+    require(simulation->points().size() == originalPoints.size(),
+            "Table CRUD must not change the active point count.");
+    for (std::size_t index = 0; index < originalPoints.size(); ++index)
+    {
+        require(simulation->points()[index].mass == originalPoints[index].mass &&
+                simulation->points()[index].position.x == originalPoints[index].position.x &&
+                simulation->points()[index].position.y == originalPoints[index].position.y &&
+                simulation->points()[index].velocity.x == originalPoints[index].velocity.x &&
+                simulation->points()[index].velocity.y == originalPoints[index].velocity.y &&
+                simulation->points()[index].name == originalPoints[index].name,
+                "The temporary add and clear controls must not mutate active point data.");
+    }
+
+    removeAllButton->click();
+    QApplication::processEvents();
+    require(table->rowCount() == 0 && clearCount == 2,
+            "Clear all should remove every row even when the table is scrolled.");
+    require(simulation->points().size() == originalPoints.size(),
+            "Adding, editing, removing, and clearing rows must preserve the simulation points.");
+
+    dataButton->click();
+    require(!panel->isVisible(), "Clicking Simulation data again should hide the panel.");
+}
+
 void testSimulationWidgetDoesNotOwnMenu()
 {
     SimulationWidget widget;
@@ -156,6 +400,7 @@ int main(int argc, char* argv[])
         testStartupAndControls();
         testCloseControl();
         testEscapeClosesMenu();
+        testCustomSimulationDataPanel();
         testSimulationWidgetDoesNotOwnMenu();
         testPositiveMassRenderingRadii();
         testRandomPointColorsRemainStableAcrossFrames();

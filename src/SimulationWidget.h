@@ -15,6 +15,12 @@ public:
     explicit SimulationWidget(QWidget* parent = nullptr);
     void startSimulation();
     void toggleSimulation();
+    const std::vector<MassPoint>& points() const;
+    void setPoints(std::vector<MassPoint> points);
+    void setPoint(std::size_t index, const MassPoint& point);
+    void addPoint(const MassPoint& point);
+    void removePoint(std::size_t index);
+    void clearPoints();
     static double radiusForMass(double mass);
 
 protected:

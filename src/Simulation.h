@@ -1,5 +1,6 @@
 #pragma once
 
+#include <QString>
 #include <vector>
 
 struct Vector2
@@ -20,6 +21,7 @@ struct MassPoint
     double mass;
     Vector2 position;
     Vector2 velocity;
+    QString name = {};
 };
 
 class Simulation
@@ -31,6 +33,7 @@ public:
     static Simulation defaultScenario();
 
     void step(double timeStep);
+    void setPoints(std::vector<MassPoint> points);
     const std::vector<MassPoint>& points() const;
     static Vector2 forceBetween(const MassPoint& first, const MassPoint& second);
 

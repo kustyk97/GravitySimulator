@@ -5,6 +5,12 @@ gravity. The simulation starts paused when the window opens; press Space to
 start or pause it. Press Escape to close the application. It uses
 Qt 6 Widgets for graphics and CMake for the build.
 
+The main menu provides a **Simulation data** control that opens an editable
+panel to the right of the menu. The panel lists each mass point with its ID,
+name, mass, position, and velocity. Its row delete control, **Add object**
+button, and **Remove all objects** button update the active simulation
+scenario immediately. Click **Simulation data** again to close the panel.
+
 ## Requirements
 
 - CMake 3.21 or newer

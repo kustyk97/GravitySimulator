@@ -9,6 +9,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <utility>
 #include <vector>
 
 namespace
@@ -70,6 +72,62 @@ SimulationWidget::SimulationWidget(QWidget* parent)
         simulation_.step(SIMULATION_TIME_STEP);
         update();
     });
+}
+
+const std::vector<MassPoint>& SimulationWidget::points() const
+{
+    return simulation_.points();
+}
+
+void SimulationWidget::setPoints(std::vector<MassPoint> points)
+{
+    simulation_.setPoints(std::move(points));
+    pointColors_ = createPointColors(simulation_.points().size());
+    update();
+}
+
+void SimulationWidget::setPoint(std::size_t index, const MassPoint& point)
+{
+    std::vector<MassPoint> points = simulation_.points();
+    if (index >= points.size())
+    {
+        return;
+    }
+    points[index] = point;
+    simulation_.setPoints(std::move(points));
+    update();
+}
+
+void SimulationWidget::addPoint(const MassPoint& point)
+{
+    std::vector<MassPoint> points = simulation_.points();
+    points.push_back(point);
+    simulation_.setPoints(std::move(points));
+    pointColors_.push_back(QColor::fromHsv(
+        QRandomGenerator::global()->bounded(MINIMUM_RANDOM_POINT_HUE, MAXIMUM_RANDOM_POINT_HUE + 1),
+        RANDOM_POINT_SATURATION,
+        RANDOM_POINT_VALUE));
+    update();
+}
+
+void SimulationWidget::removePoint(std::size_t index)
+{
+    std::vector<MassPoint> points = simulation_.points();
+    if (index >= points.size())
+    {
+        return;
+    }
+    points.erase(points.begin() + static_cast<std::ptrdiff_t>(index));
+    simulation_.setPoints(std::move(points));
+    pointColors_.erase(pointColors_.begin() + static_cast<std::ptrdiff_t>(index));
+    update();
+}
+
+void SimulationWidget::clearPoints()
+{
+    simulation_.setPoints({});
+    pointColors_.clear();
+    update();
 }
 
 void SimulationWidget::startSimulation()

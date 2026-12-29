@@ -2,7 +2,7 @@
 
 ## Current Task
 
-**Random mass-point appearance:** Give each simulated object a random, stable color and make the rendered circle size depend on its mass.
+**No active task.**
 
 ## Purpose and Scope
 
@@ -31,10 +31,12 @@ GravitySimulator is a windowed desktop application that visualizes mass points m
 - **FR-017 — Menu close control:** The main menu shall provide a "Close app" control that closes the application.
 - **FR-018 — Block menu keyboard start:** When the main menu is visible, the Space key shall not start or toggle the simulation.
 - **FR-019 — Mass-point appearance:** Each simulated point shall have a randomly assigned color that remains stable while displayed, and its circle size shall depend on its mass.
+- **FR-020 — Custom simulation data panel:** The "Simulation data" menu control shall toggle a right-side panel containing Name, Mass, Position (x,y), Velocity (x,y), and unnamed delete-action columns, plus "add new" and "clear all" controls. Name and Mass shall use editable `QLineEdit` cells, with Mass initialized to a reasonable value such as "1". Each row shall have a stable internal ID that is not displayed as a table column. Position and Velocity shall each use a vector-input widget containing numeric X and Y `QLineEdit` components, displayed with fixed punctuation as `(<x>, <y>)` and formatted to that string through the widget API. Component fields shall have no arbitrary coordinate bounds or decimal precision limit and shall allow normal numeric editing, including intermediate values. The table shall be compact, fixed-width, left-aligned with visible left padding, and vertically scrollable for many rows. Table row operations and edits shall expose Qt signals, including mass in row-add and row-edit payloads, for future integration but shall not modify the active simulation scenario.
 
 ## Non-Functional Requirements
 
 - **NFR-001 — Desktop operating systems:** The application shall support macOS and Windows.
+- **NFR-002 — Qt string types:** Object names used by the application and UI shall use `QString` rather than `std::string`.
 
 ## Open Questions
 

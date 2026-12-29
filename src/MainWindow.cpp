@@ -1,5 +1,6 @@
 #include "MainWindow.h"
 
+#include "SimulationDataPanel.h"
 #include "SimulationWidget.h"
 
 #include <QColor>
@@ -51,7 +52,8 @@ QString buildMenuStyleSheet()
 MainWindow::MainWindow(QWidget* parent)
     : QMainWindow(parent),
       simulationWidget_(new SimulationWidget(this)),
-      menu_(new QWidget(this))
+      menu_(new QWidget(this)),
+      dataPanel_(new SimulationDataPanel(this))
 {
     setWindowTitle(WINDOW_TITLE);
     setMinimumSize(MINIMUM_WINDOW_WIDTH, MINIMUM_WINDOW_HEIGHT);
@@ -78,7 +80,7 @@ MainWindow::MainWindow(QWidget* parent)
     };
 
     auto* startButton = addMenuButton("Start simulation", "startSimulationButton");
-    addMenuButton("Simulation data", "simulationDataButton");
+    auto* dataButton = addMenuButton("Simulation data", "simulationDataButton");
     addMenuButton("Load simulation", "loadSimulationButton");
     addMenuButton("Save simulation", "saveSimulationButton");
     auto* closeButton = addMenuButton("Close app", "closeAppButton");
@@ -86,10 +88,18 @@ MainWindow::MainWindow(QWidget* parent)
 
     connect(startButton, &QPushButton::clicked, this, [this] {
         menu_->hide();
+        dataPanel_->hide();
         simulationWidget_->startSimulation();
         simulationWidget_->setFocus();
     });
+    connect(dataButton, &QPushButton::clicked, this, [this] {
+        dataPanel_->setVisible(!dataPanel_->isVisible());
+        dataPanel_->raise();
+    });
     connect(closeButton, &QPushButton::clicked, this, &QWidget::close);
+
+    dataPanel_->hide();
+    dataPanel_->raise();
 
     simulationWidget_->installEventFilter(this);
 }
@@ -104,10 +114,17 @@ QWidget* MainWindow::mainMenu() const
     return menu_;
 }
 
+QWidget* MainWindow::simulationDataPanel() const
+{
+    return dataPanel_;
+}
+
 void MainWindow::resizeEvent(QResizeEvent* event)
 {
     QMainWindow::resizeEvent(event);
     menu_->setGeometry(0, 0, menu_->width(), height());
+    const int panelX = menu_->width();
+    dataPanel_->setGeometry(panelX, 0, width() - panelX, height());
 }
 
 void MainWindow::keyPressEvent(QKeyEvent* event)

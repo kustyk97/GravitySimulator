@@ -6,6 +6,7 @@ class QEvent;
 class QResizeEvent;
 class QWidget;
 class SimulationWidget;
+class SimulationDataPanel;
 
 class MainWindow final : public QMainWindow
 {
@@ -14,6 +15,7 @@ public:
 
     SimulationWidget* simulationWidget() const;
     QWidget* mainMenu() const;
+    QWidget* simulationDataPanel() const;
 
 protected:
     void keyPressEvent(QKeyEvent* event) override;
@@ -23,4 +25,5 @@ protected:
 private:
     SimulationWidget* simulationWidget_;
     QWidget* menu_;
+    SimulationDataPanel* dataPanel_;
 };

@@ -14,11 +14,16 @@ add_library(gravity_simulation
     src/Simulation.h
 )
 target_include_directories(gravity_simulation PUBLIC src)
+target_link_libraries(gravity_simulation PUBLIC Qt6::Core)
 
 add_executable(GravitySimulator
     src/main.cpp
     src/MainWindow.cpp
     src/MainWindow.h
+    src/SimulationDataPanel.cpp
+    src/SimulationDataPanel.h
+    src/VectorInputWidget.cpp
+    src/VectorInputWidget.h
     src/SimulationWidget.cpp
     src/SimulationWidget.h
 )
@@ -47,6 +52,10 @@ if(BUILD_TESTING)
         tests/SimulationWidgetTests.cpp
         src/MainWindow.cpp
         src/MainWindow.h
+        src/SimulationDataPanel.cpp
+        src/SimulationDataPanel.h
+        src/VectorInputWidget.cpp
+        src/VectorInputWidget.h
         src/SimulationWidget.cpp
         src/SimulationWidget.h
     )

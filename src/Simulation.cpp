@@ -39,7 +39,12 @@ bool Vector2::isFinite() const
 Simulation::Simulation(std::vector<MassPoint> points)
     : points_(std::move(points))
 {
-    for (const MassPoint& point : points_)
+    setPoints(points_);
+}
+
+void Simulation::setPoints(std::vector<MassPoint> points)
+{
+    for (const MassPoint& point : points)
     {
         if (!std::isfinite(point.mass) || point.mass <= 0.0 ||
             !point.position.isFinite() || !point.velocity.isFinite())
@@ -47,6 +52,7 @@ Simulation::Simulation(std::vector<MassPoint> points)
             throw std::invalid_argument("Mass points must have a positive finite mass and finite state.");
         }
     }
+    points_ = std::move(points);
 }
 
 Simulation Simulation::defaultScenario()
@@ -55,8 +61,6 @@ Simulation Simulation::defaultScenario()
     constexpr double BINARY_RADIUS = 30.0;
     constexpr double TOTAL_CENTRAL_MASS = 2.0 * CENTRAL_MASS;
     constexpr double BINARY_ORBIT_DENOMINATOR_FACTOR = 4.0;
-    constexpr double POSITIVE_BINARY_POSITION_FACTOR = 2.0;
-    constexpr double INNER_ORBIT_MASS = 14.0;
     constexpr double INNER_ORBIT_RADIUS = 130.0;
     constexpr double MIDDLE_ORBIT_MASS = 20.0;
     constexpr double MIDDLE_ORBIT_RADIUS = 225.0;
@@ -71,7 +75,7 @@ Simulation Simulation::defaultScenario()
 
     return Simulation({
         {CENTRAL_MASS, {-BINARY_RADIUS, 0.0}, {0.0, -binarySpeed}},
-        {CENTRAL_MASS - 2000, {POSITIVE_BINARY_POSITION_FACTOR * BINARY_RADIUS, 0.0},
+        {CENTRAL_MASS, {BINARY_RADIUS, 0.0},
          {0.0, binarySpeed}},
         {2000, {INNER_ORBIT_RADIUS, 0.0},
          {0.0, orbitalSpeed(INNER_ORBIT_RADIUS)}},
