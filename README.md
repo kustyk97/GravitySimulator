@@ -28,6 +28,9 @@ cmake -S . -B build/cmake -DCMAKE_PREFIX_PATH="$(brew --prefix qt)"
 cmake --build build/cmake --config Release
 ```
 
+The build copies the project `scenarios` directory, including all scenario JSON
+files, to `build/cmake/scenarios`.
+
 Run the app with `build/cmake/GravitySimulator` (or
 `build/cmake/Release/GravitySimulator.exe` on a multi-configuration Windows
 generator). On Windows, install Qt 6 and pass its installation prefix as

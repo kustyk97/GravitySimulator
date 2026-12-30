@@ -2,7 +2,7 @@
 
 ## Current Task
 
-**Connect load and save buttons to serializer:** Connect the Load simulation and Save simulation buttons to `SimulationSerializer`. Let the user choose the serialization path with the operating system's standard file dialog.
+**Update default scenario data:** Update `scenarios/defaultScenario.json` to contain the provided default-scenario mass points.
 
 ## Purpose and Scope
 

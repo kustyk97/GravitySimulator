@@ -9,6 +9,17 @@ set(CMAKE_AUTOMOC ON)
 
 find_package(Qt6 6.2 REQUIRED COMPONENTS Widgets)
 
+file(COPY "${CMAKE_CURRENT_SOURCE_DIR}/scenarios"
+    DESTINATION "${CMAKE_CURRENT_BINARY_DIR}"
+)
+
+add_custom_target(copy_scenarios ALL
+    COMMAND ${CMAKE_COMMAND} -E copy_directory
+        "${CMAKE_CURRENT_SOURCE_DIR}/scenarios"
+        "${CMAKE_CURRENT_BINARY_DIR}/scenarios"
+    COMMENT "Copying scenario files to the build directory"
+)
+
 add_library(gravity_simulation
     src/Simulation.cpp
     src/Simulation.h
@@ -30,6 +41,7 @@ add_executable(GravitySimulator
     src/SimulationWidget.h
 )
 target_link_libraries(GravitySimulator PRIVATE gravity_simulation Qt6::Widgets)
+add_dependencies(GravitySimulator copy_scenarios)
 
 if(MSVC)
     target_compile_options(gravity_simulation PRIVATE /W4 /permissive-)

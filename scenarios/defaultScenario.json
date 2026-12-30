@@ -1,0 +1,52 @@
+{
+    "points": [
+        {
+            "mass": 80000.0,
+            "name": "Central mass",
+            "position": {
+                "x": 0.0,
+                "y": 0.0
+            },
+            "velocity": {
+                "x": 0.0,
+                "y": 0.0
+            }
+        },
+        {
+            "mass": 1400.0,
+            "name": "Orbiting mass 1",
+            "position": {
+                "x": 115.0,
+                "y": 0.0
+            },
+            "velocity": {
+                "x": 0.0,
+                "y": 26.3752189358315
+            }
+        },
+        {
+            "mass": 20.0,
+            "name": "Orbiting mass 2",
+            "position": {
+                "x": -205.0,
+                "y": 0.0
+            },
+            "velocity": {
+                "x": 0.0,
+                "y": -19.7545919329918
+            }
+        },
+        {
+            "mass": 18.0,
+            "name": "Orbiting mass 3",
+            "position": {
+                "x": 0.0,
+                "y": 315.0
+            },
+            "velocity": {
+                "x": -15.9363814577919,
+                "y": 0.0
+            }
+        }
+    ]
+}
