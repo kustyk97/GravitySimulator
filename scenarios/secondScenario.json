@@ -1,0 +1,40 @@
+{
+    "points": [
+        {
+            "mass": 80000.0,
+            "name": "Central mass",
+            "position": {
+                "x": 0.0,
+                "y": 0.0
+            },
+            "velocity": {
+                "x": 0.0,
+                "y": 0.0
+            }
+        },
+        {
+            "mass": 1400.0,
+            "name": "Orbiting mass 1",
+            "position": {
+                "x": 180.0,
+                "y": 0.0
+            },
+            "velocity": {
+                "x": 0.0,
+                "y": 21.2655172103154
+            }
+        },
+        {
+            "mass": 20.0,
+            "name": "Orbiting mass 2",
+            "position": {
+                "x": 195.0,
+                "y": 0.0
+            },
+            "velocity": {
+                "x": 0.0,
+                "y": 30.9264350411084
+            }
+        }
+    ]
+}

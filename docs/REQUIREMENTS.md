@@ -2,7 +2,7 @@
 
 ## Current Task
 
-**Update default scenario data:** Update `scenarios/defaultScenario.json` to contain the provided default-scenario mass points.
+**Add second hierarchical scenario:** Create a second scenario JSON file containing a central mass, a second mass orbiting the central mass, and a third mass orbiting the second mass.
 
 ## Purpose and Scope
 
